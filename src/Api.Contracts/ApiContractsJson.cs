@@ -88,9 +88,13 @@ namespace TheKrystalShip.Api.Contracts;
 [JsonSerializable(typeof(TransferAbortRequest))]
 [JsonSerializable(typeof(TransferPartHash))]
 [JsonSerializable(typeof(TransferCommit))]
-// Checking a blueprint's text without saving it.
+// Creating a blueprint, and checking its text without saving it.
+[JsonSerializable(typeof(CreateBlueprintRequest))]
+[JsonSerializable(typeof(SaveBlueprintResultDto))]
 [JsonSerializable(typeof(ValidateBlueprintRequest))]
 [JsonSerializable(typeof(BlueprintValidationDto))]
+// The roster a person's token reads from the entry node.
+[JsonSerializable(typeof(ClusterMembersResponse))]
 // And the one shape every refusal arrives in.
 [JsonSerializable(typeof(ErrorEnvelope))]
 public sealed partial class ApiContractsJson : JsonSerializerContext;

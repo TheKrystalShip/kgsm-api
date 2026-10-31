@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — contracts registered for the library create and the roster (Api.Contracts 6.0.0-dev.3)
+
+`ApiContractsJson` registers `CreateBlueprintRequest`, `SaveBlueprintResultDto` and `ClusterMembersResponse`,
+so a consumer (de)serializes `POST /api/v1/library` and `GET /api/v1/members/roster` through the contracts.
+
 ### Added — the node declares the assistant's actions (2.5.0)
 
 - **`assistant:chat` and `assistant:conversations.read-any` are declared here**, in a namespace of their own
