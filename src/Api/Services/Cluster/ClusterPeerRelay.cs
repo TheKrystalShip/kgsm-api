@@ -30,7 +30,7 @@ public sealed record ClusterRelayResult(ClusterRelayStatus Status, string? Paylo
 /// The <strong>server-side capacity fan-out</strong> — the one node-proxied path (PLAN-peers.md P2). Given a
 /// peer's roster-row id, it mints a cluster service token and GETs that peer's <c>/api/v1/members/self/{leaf}</c>
 /// surface, returning the response verbatim. This is consumed by the on-demand "find a node with capacity"
-/// logic and (later) the assistant — <strong>never by the SPA</strong>, which reads a peer's resources
+/// logic — <strong>never by the SPA</strong>, which reads a peer's resources
 /// directly over its own native session (per-node pages stay client-side; §8).
 /// </summary>
 /// <remarks>

@@ -191,6 +191,24 @@ public sealed record BlueprintScaffoldDto(string Content);
 /// default <c>api</c>). Stamped onto the kgsm event so the audit row records where the creation came from.</param>
 public sealed record CreateBlueprintRequest(string? Name, string? Content, string? Origin);
 
+/// <summary>Body of <c>POST /library/validate</c> — a blueprint's text to check without saving it.</summary>
+/// <param name="Content">The exact file text to read as a blueprint. Required.</param>
+public sealed record ValidateBlueprintRequest(string? Content);
+
+/// <summary>Result of <c>POST /library/validate</c> — whether the text reads as a blueprint and what it
+/// declares. Nothing is written and no event is emitted.</summary>
+/// <param name="Valid">The text parses as a native blueprint with every required field.</param>
+/// <param name="Name">The blueprint's <c>name</c> when <paramref name="Valid"/>, otherwise <c>null</c>.</param>
+/// <param name="DisplayName">The name a person would call the game by, when the blueprint declares one;
+/// <c>null</c> otherwise.</param>
+/// <param name="Errors">Why the text does not read as a blueprint, verbatim from kgsm-lib; empty when
+/// <paramref name="Valid"/>.</param>
+public sealed record BlueprintValidationDto(
+    bool Valid,
+    string? Name,
+    string? DisplayName,
+    IReadOnlyList<string> Errors);
+
 /// <summary>Result of <c>DELETE /library/{id}/file</c> — the user-dir override is gone and the shipped
 /// blueprint serves again.</summary>
 /// <param name="RevertedTo">The tier now serving this blueprint; always <c>system</c>, since a revert is

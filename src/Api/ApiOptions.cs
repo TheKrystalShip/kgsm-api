@@ -103,7 +103,7 @@ public sealed class ApiOptions
     /// <summary>
     /// kgsm-firewall control socket (M6·b). Empty ⇒ the firewall/ports surface is not provisioned
     /// (the per-server <c>network</c> block reports <c>firewall:"absent"</c>, the host
-    /// <c>network</c> is null). <strong>Opt-in like the assistant</strong>: the host-firewall
+    /// <c>network</c> is null). <strong>Opt-in</strong>: the host-firewall
     /// authority is a separate, optional install (kgsm-firewall) — set this to
     /// <c>/run/kgsm-firewall/firewall.sock</c> to enable the ports surface. Deliberately NOT
     /// default-provisioned: a host with no firewall authority should report <c>absent</c>, not a

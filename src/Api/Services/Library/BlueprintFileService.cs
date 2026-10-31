@@ -73,6 +73,11 @@ public sealed record BlueprintSaveResult(
     BlueprintFileOp Status, long SizeBytes, DateTimeOffset Mtime, string? Etag,
     bool OverridesSystem, bool CreatedOverride, IReadOnlyList<string> Errors);
 
+/// <summary>Result of a blueprint text check. <paramref name="Name"/> and <paramref name="DisplayName"/> are
+/// populated only when <paramref name="Valid"/>; <paramref name="Errors"/> only when it is not.</summary>
+public sealed record BlueprintValidationResult(
+    bool Valid, string? Name, string? DisplayName, IReadOnlyList<string> Errors);
+
 /// <summary>Result of a scaffold read. <paramref name="Content"/> is populated only on
 /// <see cref="BlueprintFileOp.Ok"/>.</summary>
 public sealed record BlueprintScaffoldResult(BlueprintFileOp Status, string? Content);
@@ -126,6 +131,10 @@ public interface IBlueprintFileService
     /// typo'd name into a silent clobber of somebody else's blueprint. The engine validates the content
     /// before anything is committed, exactly as on <see cref="Save"/>.</summary>
     BlueprintSaveResult Create(string name, string content, long maxBytes, string? actor, string? origin);
+
+    /// <summary>Whether <paramref name="content"/> reads as a native blueprint, and the name and display name
+    /// it declares. Pure: nothing is written, no event is emitted, and the engine is not asked.</summary>
+    BlueprintValidationResult Validate(string content);
 
     /// <summary>Delete the user-dir override so the shipped blueprint serves again. Refused with
     /// <see cref="BlueprintFileOp.NoOriginal"/> when there is no shipped original — deleting then would
@@ -224,6 +233,17 @@ public sealed class BlueprintFileService(IBlueprintFiles files, IBlueprintServic
         return new BlueprintSaveResult(
             BlueprintFileOp.Ok, s.SizeBytes, s.Mtime, s.Etag,
             OverridesSystem: false, CreatedOverride: false, Errors: []);
+    }
+
+    public BlueprintValidationResult Validate(string content)
+    {
+        FileOpResult<NativeBlueprintDraft> r = files.TryParse(content);
+        if (!r.IsOk || r.Value is not { } draft)
+            return new BlueprintValidationResult(false, null, null, [r.Message ?? "it is not a blueprint"]);
+
+        string? displayName = draft.Metadata?.DisplayName;
+        return new BlueprintValidationResult(
+            true, draft.Name, string.IsNullOrWhiteSpace(displayName) ? null : displayName, []);
     }
 
     public BlueprintRevertResult Revert(string name, string? actor, string? origin)

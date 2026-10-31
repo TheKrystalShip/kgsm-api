@@ -168,6 +168,30 @@ public sealed class LibraryController(
     }
 
     /// <summary>
+    /// <c>POST /library/validate</c> — whether editor text reads as a blueprint, and the name and display
+    /// name it declares, without saving it. <c>kgsm:blueprints.write</c>, like the create it precedes:
+    /// checking a draft is a step of authoring one, so only a caller who can author gets it.
+    /// <list type="bullet">
+    /// <item><c>200</c> — the verdict (<see cref="BlueprintValidationDto"/>); a text that is not a
+    ///   blueprint is a <c>200</c> with <c>valid:false</c> and the reasons, not an error.</item>
+    /// <item><c>400</c> — <c>content</c> is missing.</item>
+    /// <item><c>503</c> — the kgsm engine is not provisioned.</item>
+    /// </list>
+    /// </summary>
+    [HttpPost("validate")]
+    [RequiresAction(ActionIds.BlueprintsWrite)]
+    public IActionResult ValidateBlueprint([FromBody] ValidateBlueprintRequest? body)
+    {
+        if (body?.Content is not string content)
+            return Error(StatusCodes.Status400BadRequest, "bad_request", "content is required");
+
+        if (Resolve() is not { } files) return EngineUnavailable();
+
+        BlueprintValidationResult r = files.Validate(content);
+        return Ok(new BlueprintValidationDto(r.Valid, r.Name, r.DisplayName, r.Errors));
+    }
+
+    /// <summary>
     /// <c>GET /library/{id}/file</c> — a blueprint's raw <c>.bp.yaml</c> text plus an sha256 etag, read
     /// from whichever blueprints directory the engine resolves it in. <c>kgsm:library.read</c>; a reader
     /// without <c>kgsm:blueprints.write</c> gets it with <c>readOnly:true</c>.

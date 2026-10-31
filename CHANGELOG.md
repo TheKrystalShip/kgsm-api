@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — `POST /api/v1/library/validate` (2.4.0)
+
+- **A blueprint's text is checked without being saved.** The route takes `{ content }` and answers
+  `{ valid, name, displayName, errors }` from kgsm-lib's parse; `kgsm:blueprints.write` gates it, like the
+  create it precedes. `Api.Contracts` 6.0.0-dev.2 carries `ValidateBlueprintRequest` and
+  `BlueprintValidationDto`.
+- **The services board no longer lists `kgsm-assistant.service`.**
+
 ### Fixed — the clear-wire advisory names what a member call carries (2.3.3)
 
 The startup warning for a member listening in clear on a reachable address says a member-to-member call

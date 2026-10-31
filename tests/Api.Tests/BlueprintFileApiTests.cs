@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Services.Auth;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
@@ -445,6 +446,54 @@ public sealed class BlueprintFileApiTests
     }
 
     [Fact]
+    public async Task Validate_Owner_200_NamesWhatTheTextDeclaresAndWritesNothing()
+    {
+        HttpResponseMessage r = await Validate(_engine, Persona.Owner, "name: necesse\n  display_name: Necesse\n");
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+
+        BlueprintValidationDto verdict = await Verdict(r);
+        Assert.True(verdict.Valid);
+        Assert.Equal("necesse", verdict.Name);
+        Assert.Equal("Necesse", verdict.DisplayName);
+        Assert.Empty(verdict.Errors);
+        Assert.False(_engine.Blueprints.User.ContainsKey("necesse"));
+    }
+
+    [Fact]
+    public async Task Validate_TextThatIsNotABlueprint_200_ValidFalseWithTheReason()
+    {
+        HttpResponseMessage r = await Validate(_engine, Persona.Owner, "junk\n");
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+
+        BlueprintValidationDto verdict = await Verdict(r);
+        Assert.False(verdict.Valid);
+        Assert.Null(verdict.Name);
+        Assert.Equal(["name is required"], verdict.Errors);
+    }
+
+    [Fact]
+    public async Task Validate_Operator_403_CheckingIsAuthoring()
+    {
+        HttpResponseMessage r = await Validate(_engine, Persona.Runner, "name: necesse\n");
+        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+    }
+
+    [Fact]
+    public async Task Validate_MissingContent_400()
+    {
+        HttpResponseMessage r = await Client(_engine, Persona.Owner).PostAsync("/api/v1/library/validate",
+            new StringContent("{}", Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    [Fact]
+    public async Task Validate_EngineUnprovisioned_503()
+    {
+        HttpResponseMessage r = await Validate(_noEngine, Persona.Owner, "name: necesse\n");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, r.StatusCode);
+    }
+
+    [Fact]
     public async Task Create_MissingName_400()
     {
         HttpResponseMessage r = await Post(_engine, Persona.Owner,
@@ -480,6 +529,14 @@ public sealed class BlueprintFileApiTests
         JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.Clone();
 
     private static string Body(string content) => JsonSerializer.Serialize(new { content });
+
+    private static Task<HttpResponseMessage> Validate(AuthTestFactory f, Persona? persona, string content) =>
+        Client(f, persona).PostAsync("/api/v1/library/validate", new StringContent(
+            JsonSerializer.Serialize(new ValidateBlueprintRequest(content), ApiContractsJson.Default.ValidateBlueprintRequest),
+            Encoding.UTF8, "application/json"));
+
+    private static async Task<BlueprintValidationDto> Verdict(HttpResponseMessage r) =>
+        JsonSerializer.Deserialize(await r.Content.ReadAsStringAsync(), ApiContractsJson.Default.BlueprintValidationDto)!;
 
     private static string CreateBody(string name, string content, string? origin = null) =>
         JsonSerializer.Serialize(new { name, content, origin });
@@ -650,7 +707,24 @@ public sealed class BlueprintFileApiTests
             FileOpResult<bool>.Ok(User.ContainsKey(name) || System.ContainsKey(name));
         public FileOpResult<FileStat> Create(NativeBlueprintDraft draft, bool overwrite = false, string? actor = null, string? origin = null) => throw new NotImplementedException();
         public string Render(NativeBlueprintDraft draft) => throw new NotImplementedException();
-        public FileOpResult<NativeBlueprintDraft> TryParse(string yaml) => throw new NotImplementedException();
+        public FileOpResult<NativeBlueprintDraft> TryParse(string yaml)
+        {
+            string? name = null, displayName = null;
+            foreach (string line in yaml.Split('\n'))
+            {
+                if (line.StartsWith("name: ", StringComparison.Ordinal)) name = line[6..].Trim();
+                else if (line.StartsWith("  display_name: ", StringComparison.Ordinal)) displayName = line[16..].Trim();
+            }
+
+            return name is null
+                ? FileOpResult<NativeBlueprintDraft>.Fail(FileOpOutcome.InvalidDraft, "name is required")
+                : FileOpResult<NativeBlueprintDraft>.Ok(new NativeBlueprintDraft
+                {
+                    Name = name,
+                    Native = new NativeBlueprintNativeDraft { ExecutableFile = "run.sh" },
+                    Metadata = new NativeBlueprintMetadataDraft { DisplayName = displayName },
+                });
+        }
         public BlueprintValidation? Validate(string blueprintNameOrPath) => throw new NotImplementedException();
         public Dictionary<string, Blueprint> ListDetailed() => [];
         public List<string> List() => throw new NotImplementedException();

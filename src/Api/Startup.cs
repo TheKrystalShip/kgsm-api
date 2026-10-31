@@ -278,7 +278,7 @@ public class Startup(IConfiguration configuration)
             o.RequestTimeout = TimeSpan.FromSeconds(30);
         });
         // Settings Phase 3 — the kgsm-scheduler leaf (NDJSON-over-unix-socket status). OPT-IN like the
-        // firewall/assistant: registered ONLY when Api__SchedulerSocketPath is configured, so a host with
+        // firewall: registered ONLY when Api__SchedulerSocketPath is configured, so a host with
         // no scheduler resolves the client as null → the capability is 'absent' and nextFireUtc is null
         // (never a perpetually-'down' row). Consumers (LeafHealthMonitor, ServerSettingsController) resolve
         // it optionally. Config-provisioned, NOT the runtime DB LeafRegistry (not one of the four
