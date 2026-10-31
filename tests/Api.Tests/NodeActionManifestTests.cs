@@ -81,4 +81,60 @@ public sealed class NodeActionManifestTests : IDisposable
         Assert.All(document.Manifests, m => Assert.Empty(m.Requires!));
         Assert.DoesNotContain("\"self\":false", body);
     }
+
+    // The generated manifest of the assistant's two actions, as the build writes it into deploy/.
+    private static string AssistantManifest()
+    {
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            string path = Path.Combine(dir.FullName, "deploy", "kgsm-api.assistant.actions.json");
+            if (File.Exists(path))
+                return File.ReadAllText(path);
+        }
+
+        throw new FileNotFoundException("deploy/kgsm-api.assistant.actions.json");
+    }
+
+    private HttpClient AssistantClient(bool anchorsDirectory)
+    {
+        string leaves = Path.Combine(_root, "leaves", "actions");
+        Directory.CreateDirectory(leaves);
+        File.WriteAllText(Path.Combine(leaves, "assistant.json"), AssistantManifest());
+
+        if (anchorsDirectory)
+            Install("anchors", "assistant.json", "assistant", """{"id":"legacy","title":"Old","effect":"read","scope":"cluster"}""");
+
+        return new AuthTestFactory().WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Api:LeafDescriptorDir"] = Path.Combine(_root, "leaves"),
+                ["Api:AnchorDescriptorDir"] = Path.Combine(_root, "anchors"),
+            }))).CreateClient();
+    }
+
+    [Fact]
+    public async Task The_assistants_two_actions_are_served_under_assistant_with_no_anchors_directory()
+    {
+        using HttpClient client = AssistantClient(anchorsDirectory: false);
+
+        NodeActionManifest document = JsonSerializer.Deserialize(
+            await client.GetStringAsync(NodeActionManifest.Path), AuthJson.Default.NodeActionManifest)!;
+
+        ActionManifest assistant = Assert.Single(document.Manifests);
+        Assert.Equal("assistant", assistant.Component);
+        Assert.Equal(["chat", "conversations.read-any"], assistant.Actions!.Select(a => a.Id));
+        Assert.All(assistant.Actions!, a => Assert.True(a.Self));
+    }
+
+    [Fact]
+    public async Task A_namespace_is_served_once_and_this_apis_declaration_wins_over_an_anchors()
+    {
+        using HttpClient client = AssistantClient(anchorsDirectory: true);
+
+        NodeActionManifest document = JsonSerializer.Deserialize(
+            await client.GetStringAsync(NodeActionManifest.Path), AuthJson.Default.NodeActionManifest)!;
+
+        ActionManifest assistant = Assert.Single(document.Manifests);
+        Assert.Equal(["chat", "conversations.read-any"], assistant.Actions!.Select(a => a.Id));
+    }
 }

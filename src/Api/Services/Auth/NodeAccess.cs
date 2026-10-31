@@ -80,8 +80,15 @@ public sealed class NodeAccess(ApiOptions options, ManifestSources manifests, IL
     public NodeActionManifest ServedManifest() => NodeActionManifest.From(
         Manifests(manifests.Directories.Append(Path.Combine(options.AnchorDescriptorDir, "actions"))));
 
+    /// <summary>
+    /// The manifests installed in <paramref name="directories"/>, in order. A namespace is declared once:
+    /// when two directories hold a manifest for the same component, the earlier directory's wins and the
+    /// later is left out.
+    /// </summary>
     private IEnumerable<ActionManifest> Manifests(IEnumerable<string> directories)
     {
+        HashSet<string> seen = new(StringComparer.Ordinal);
+
         foreach (string directory in directories)
         {
             if (!Directory.Exists(directory))
@@ -89,10 +96,12 @@ public sealed class NodeAccess(ApiOptions options, ManifestSources manifests, IL
 
             foreach (string file in Directory.EnumerateFiles(directory, "*.json"))
             {
-                if (ActionManifests.TryRead(file, out string? problem) is { } manifest)
+                if (ActionManifests.TryRead(file, out string? problem) is not { } manifest)
+                    logger.LogDebug("action manifest {File} left out: {Problem}", file, problem);
+                else if (seen.Add(manifest.Component))
                     yield return manifest;
                 else
-                    logger.LogDebug("action manifest {File} left out: {Problem}", file, problem);
+                    logger.LogDebug("action manifest {File} left out: {Component} is declared by an earlier manifest", file, manifest.Component);
             }
         }
     }

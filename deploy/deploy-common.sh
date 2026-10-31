@@ -341,6 +341,22 @@ PY
             install -m 0644 "$manifest" "${LEAF_DESCRIPTOR_DIR}/actions/${LEAF_ID}.json"
         fi
     fi
+
+    # A component that declares another namespace's actions has one more manifest per namespace,
+    # <name>.<namespace>.actions.json beside the descriptor, installed as <namespace>.json.
+    local stem="${LEAF_DESCRIPTOR%.json}" extra space
+    stem="${stem%.*}"
+    for extra in "${stem}".*.actions.json; do
+        [[ -f "$extra" ]] || continue
+        space="${extra#"${stem}".}"
+        space="${space%.actions.json}"
+        [[ "$space" == leaf || "$space" == anchor ]] && continue
+        install -d -m 0755 "${LEAF_DESCRIPTOR_DIR}/actions"
+        if ! cmp -s "$extra" "${LEAF_DESCRIPTOR_DIR}/actions/${space}.json"; then
+            log "action manifest changed → ${LEAF_DESCRIPTOR_DIR}/actions/${space}.json"
+            install -m 0644 "$extra" "${LEAF_DESCRIPTOR_DIR}/actions/${space}.json"
+        fi
+    done
 }
 
 # ── The member wire ───────────────────────────────────────────────────────────

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "component": "assistant",
+  "version": "2.5.0",
+  "actions": [
+    {
+      "id": "chat",
+      "title": "Talk to the assistant",
+      "effect": "execute",
+      "scope": "cluster",
+      "self": true
+    },
+    {
+      "id": "conversations.read-any",
+      "title": "Read everyone's assistant conversations",
+      "effect": "read",
+      "scope": "cluster",
+      "self": true
+    }
+  ]
+}

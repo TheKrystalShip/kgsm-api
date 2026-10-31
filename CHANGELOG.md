@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — the node declares the assistant's actions (2.5.0)
+
+- **`assistant:chat` and `assistant:conversations.read-any` are declared here**, in a namespace of their own
+  (`[assembly: ExtraActionNamespace("assistant")]`, ComponentConfig 4.1.0), so the node serves an `assistant`
+  manifest in `/.well-known/tks-actions.json` with no plugin manifest behind it. The build writes
+  `deploy/kgsm-api.assistant.actions.json` and the deploy installs it as `actions/assistant.json`.
+- **A namespace is served once.** When the leaves' directory and the anchors' hold a manifest for the same
+  component, the leaves' wins and the other is left out.
+
 ### Added — `POST /api/v1/library/validate` (2.4.0)
 
 - **A blueprint's text is checked without being saved.** The route takes `{ content }` and answers
