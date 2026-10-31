@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — the clear-wire advisory names what a member call carries (2.3.3)
+
+The startup warning for a member listening in clear on a reachable address says a member-to-member call
+carries a bearer token: the cluster's service token or the access token of the person it acts for.
+
 ### Fixed — a patched SQLite native library (2.3.2)
 
 `SQLitePCLRaw.bundle_e_sqlite3` is pinned at a build whose native SQLite library the advisory

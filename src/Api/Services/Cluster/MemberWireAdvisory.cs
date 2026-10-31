@@ -52,7 +52,7 @@ public sealed class MemberWireAdvisory(
             if (Uri.TryCreate(url, UriKind.Absolute, out Uri? bound) && bound.Port == 80) continue;
             logger.LogWarning(
                 "This member listens on {Url}, which serves its API in clear on an address other machines "
-                + "can reach. A member-to-member call names the account it acts for. Bind Api__Urls to "
+                + "can reach. A member-to-member call carries a bearer token. Bind Api__Urls to "
                 + "127.0.0.1 and terminate TLS in front of it.", url);
         }
 
