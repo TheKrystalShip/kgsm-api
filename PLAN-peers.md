@@ -2,7 +2,7 @@
 
 > Living design doc. The mesh that lets independently-deployed `kgsm-api` nodes,
 > all belonging to **one cluster**, discover each other's resources,
-> recommend placement, share a single sign-on, and federate the assistant.
+> recommend placement and share a single sign-on.
 >
 > Companion to `kgsm-api/PLAN.md` (the per-host milestone plan). The cluster as built is
 > `../kgsm-docs/systems/cluster/`. The node-to-node transport it rides on has its own authority:
@@ -209,22 +209,12 @@ The SPA calls any member with that bearer:
 
 ---
 
-## 5 · Assistant federation (P3)
+## 5 · The assistant across nodes
 
-| # | Decision | Choice |
-|---|---|---|
-| A1 | Awareness | Always aware of peers (cached), acts only on local shortfall |
-| A2 | Cross-node execution | Recommend only — the user confirms on the target node |
-| A3 | Cross-node memory | On-demand live queries; no persistent cross-node context |
-| A4 | Peer tools | Existing tools gain an optional `nodeId` parameter |
-| A5 | Auth for peer queries | Relay: the local API proxies with a **service token**; no user token leaves the origin |
-| A6 | Wire path | Assistant → local API → service-token call to peer → result back |
-| A7 | Freshness | Real-time query, always live |
-| A8 | Peer query failure | Single retry, then honest failure (`member_unreachable`); a dead peer yields a **partial** cluster answer, never a whole-cluster failure |
-
-Tools gaining an optional `nodeId`: `get_servers`, `get_library`,
-`get_host_status`; plus a new `get_cluster_overview` (fan-out aggregate). Routing
-is entirely API-side — the assistant only learns the parameter.
+The assistant uses no node-to-node path. It reads the entry node's roster (`GET /members/roster`) with the
+person's token and calls each node at its `clientUrl` with the same token, so every node evaluates the person
+itself and no service token acts for them. A node that does not answer is named in the answer, never left
+out of it. Canon: `../kgsm-docs/systems/assistant/kgsm-plugin.md`.
 
 ---
 
@@ -392,7 +382,7 @@ Two distinct reads, kept separate (they must not collapse into one node-proxy):
 - **Server-side capacity fan-out** is the only node-proxied path: `GET
   /members/{id}/resources | /capabilities | /library` (service-token relay, reuse
   existing DTOs), consumed by the on-demand "find a node with capacity" logic (§2
-  #22–#24 honesty rules) and the assistant — never by the SPA.
+  #22–#24 honesty rules) — never by the SPA.
 - **Frontend gate:** Cluster page renders local node + peers; capacity honestly
   labels `unknown` where a blueprint declares no requirement.
 
@@ -400,13 +390,8 @@ Two distinct reads, kept separate (they must not collapse into one node-proxy):
 - Advisory redirect: a full node suggests a peer with headroom; the SPA opens the
   target's install form pre-filled; the target validates-at-use.
 
-### P4 — Federated assistant · `planned`
-- Optional `nodeId` on existing tools; API-side peer routing (service-token relay);
-  `get_cluster_overview`.
-- **Two-axis honesty carries up:** the assistant's cached peer awareness (§5 A1) is
-  the converged roster, which holds non-`alive` hearsay — it may say a peer *exists*
-  but must not assert a non-`alive` peer's resources or liveness as fact; a fan-out
-  answer degrades to a partial (A8), never a fabricated peer state.
+### P4 — The assistant across nodes · `built`
+- §5: the roster read and a direct call per node, with the person's token; no relay.
 
 ### P5 — Cross-node audit · `open`
 - Query a peer's audit log; an "all cluster events" view.
@@ -509,7 +494,7 @@ capability and `LibraryEntry` shapes verbatim, same auth + gate.)
 ### `GET /api/v1/members/{id}/{resources|capabilities|library}` (`api:members.manage` — the relay)
 The **server-side node-proxy** (the one node-proxied path): mints a cluster service token and GETs peer
 `{id}`'s `self/*` surface, returning the peer's body **verbatim**. Consumed by the
-capacity fan-out / the assistant, **never the SPA** (§8). The routes are built; their consumers (the capacity fan-out, the assistant) are
+capacity fan-out, **never the SPA** (§8). The routes are built; the capacity fan-out that consumes them is
 planned. `{id}` is the roster-row id (as `/{id}/latency`).
 Honest degradation, never a 500: `404` unknown id, `403 member_disabled`, `502 member_unreachable` (down peer
 or non-2xx).
