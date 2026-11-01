@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
-using TheKrystalShip.KGSM.Sessions.Testing;
+using TheKrystalShip.Auth.Sessions.Testing;
 
 namespace TheKrystalShip.Api.Tests;
 
@@ -72,7 +72,7 @@ public sealed class MeTests(AuthTestFactory factory) : IClassFixture<AuthTestFac
     public async Task WrongSignature_401()
     {
         string forged = AuthTestFactory.Provider.Mint(
-            TestIdentity.Person.Subject, actions: Personas.AllActions, signedBy: new TestIssuer());
+            TestIdentity.Person.Subject, actions: Personas.AllActions, signedBy: new TestIssuer(AuthTestFactory.Audience));
 
         HttpResponseMessage resp = await Client(forged).GetAsync("/api/v1/me");
         Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — tokens checked by `TheKrystalShip.Auth.Sessions` (2.5.1)
+
+A person's access token is checked by `TheKrystalShip.Auth.Sessions` 1.0.0-dev.1, the package tks-auth
+publishes for every service that admits its tokens. The checks, the refusals and what a route requires are
+the same.
+
 ### Added — contracts registered for the library create and the roster (Api.Contracts 6.0.0-dev.3)
 
 `ApiContractsJson` registers `CreateBlueprintRequest`, `SaveBlueprintResultDto` and `ClusterMembersResponse`,

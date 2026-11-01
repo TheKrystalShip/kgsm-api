@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TheKrystalShip.Api;
-using TheKrystalShip.KGSM.Sessions.Testing;
+using TheKrystalShip.Auth.Sessions.Testing;
 
 namespace TheKrystalShip.Api.Tests;
 
@@ -23,13 +23,13 @@ public class AuthTestFactory : WebApplicationFactory<Program>
     public const string HostId = "test-host";
 
     /// <summary>The application the stand-in provider issues this cluster's tokens for.</summary>
-    public const string Audience = TestIssuer.DefaultAudience;
+    public const string Audience = "kgsm";
 
     /// <summary>
     /// The stand-in provider. One for the whole run: every factory is told its issuer, and a token it
     /// minted verifies on any factory.
     /// </summary>
-    public static readonly TestIssuer Provider = new();
+    public static readonly TestIssuer Provider = new(Audience);
 
     /// <summary>
     /// A database in a state directory of its own, for one factory, so the files the API keeps beside

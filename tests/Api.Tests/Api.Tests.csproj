@@ -29,7 +29,7 @@
 
   <ItemGroup>
     <!-- A provider in-process: discovery, keys and the access tokens a signed-in caller presents. -->
-    <PackageReference Include="TheKrystalShip.KGSM.Sessions.Testing" Version="1.0.0-dev.1" />
+    <PackageReference Include="TheKrystalShip.Auth.Sessions.Testing" Version="1.0.0-dev.1" />
   </ItemGroup>
 
   <ItemGroup>

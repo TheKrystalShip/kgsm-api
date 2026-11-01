@@ -8,7 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
-using TheKrystalShip.KGSM.Sessions.Testing;
+using TheKrystalShip.Auth.Sessions.Testing;
 
 namespace TheKrystalShip.Api.Tests;
 
@@ -54,7 +54,7 @@ public sealed class SessionAcceptanceTests(AuthTestFactory factory) : IClassFixt
     {
         using HttpClient client = factory.CreateClient();
         string forged = AuthTestFactory.Provider.Mint(
-            TestIdentity.Person.Subject, actions: Personas.AllActions, signedBy: new TestIssuer());
+            TestIdentity.Person.Subject, actions: Personas.AllActions, signedBy: new TestIssuer(AuthTestFactory.Audience));
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(Get("/api/v1/servers", forged))).StatusCode);
     }

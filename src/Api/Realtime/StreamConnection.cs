@@ -25,7 +25,7 @@ namespace TheKrystalShip.Api.Realtime;
 /// <para><b>The stream ends with the token.</b> Authorization is evaluated per REQUEST, and this stream is
 /// one request that lasts hours, so the connect-time gate is the only one the framework applies. The
 /// controller runs the connection on a token that is cancelled when the caller's access token expires
-/// (<c>KgsmPerson.UntilExpiry</c>); the client reconnects with a fresh token, and a role change or a
+/// (<c>SessionPerson.UntilExpiry</c>); the client reconnects with a fresh token, and a role change or a
 /// revoked session reaches it there. Within one token's life the actions it lists are fixed.</para>
 /// <para><b>What the reader may see is evaluated on every frame</b>, by <see cref="Access"/>. The
 /// subscriptions are what the client asked for; whether each one delivers is asked again per frame.</para>

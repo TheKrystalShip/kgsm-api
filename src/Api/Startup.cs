@@ -38,7 +38,7 @@ using TheKrystalShip.KGSM.Core.Models;
 using TheKrystalShip.KGSM.Extensions;
 
 using TheKrystalShip.KGSM.Lifecycle;
-using TheKrystalShip.KGSM.Sessions;
+using TheKrystalShip.Auth.Sessions;
 
 namespace TheKrystalShip.Api;
 
@@ -725,7 +725,7 @@ public class Startup(IConfiguration configuration)
 
         if (apiOptions.AuthEnabled && apiOptions.SessionsConfigured)
         {
-            services.AddKgsmSessions(o =>
+            services.AddSessions(o =>
             {
                 o.Issuer = apiOptions.SessionsIssuer;
                 o.Audience = apiOptions.SessionsAudience;

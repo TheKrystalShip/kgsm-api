@@ -71,7 +71,7 @@ this endpoint.**
 
 **The stream ends when the caller's access token expires.** `[Authorize]` gates the CONNECT and nothing in
 the framework re-runs it on a request that lasts hours, so `StreamController` runs the connection on
-`KgsmPerson.UntilExpiry(HttpContext)`: the request's cancellation, cut short at the token's `exp`. The
+`SessionPerson.UntilExpiry(HttpContext)`: the request's cancellation, cut short at the token's `exp`. The
 client reconnects with a fresh token, and the redial re-runs the full auth pipeline, which is the
 authority. A revoked session and a changed role therefore reach the live channel within one token
 lifetime, the same bound REST has. A member acting as itself and an auth-disabled host carry no person,

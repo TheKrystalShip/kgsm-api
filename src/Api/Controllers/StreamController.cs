@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using TheKrystalShip.Api.Realtime;
 using TheKrystalShip.Api.Services.Auth;
-using TheKrystalShip.KGSM.Sessions;
+using TheKrystalShip.Auth.Sessions;
 
 namespace TheKrystalShip.Api.Controllers;
 
@@ -21,7 +21,7 @@ namespace TheKrystalShip.Api.Controllers;
 /// each topic they asked for delivers only what their access reaches (<see cref="StreamProtocol.Gate"/>)
 /// — silently, never a 403 on the whole stream. Somebody holding nothing at all connects to hear about
 /// their own account and nothing else, which is the whole of what a pending person is owed here. The
-/// stream ends when the caller's access token expires (<see cref="KgsmPerson.UntilExpiry"/>); the client
+/// stream ends when the caller's access token expires (<see cref="SessionPerson.UntilExpiry"/>); the client
 /// reconnects with a fresh one, which is where a changed role takes effect.
 /// </remarks>
 [ApiController]
@@ -62,7 +62,7 @@ public sealed class StreamController(
         try
         {
             // Ends with the request, the host, or the caller's token, whichever comes first.
-            using CancellationTokenSource untilExpiry = KgsmPerson.UntilExpiry(HttpContext);
+            using CancellationTokenSource untilExpiry = SessionPerson.UntilExpiry(HttpContext);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(
                 lifetime.ApplicationStopping, untilExpiry.Token);
             await connection.RunAsync(linked.Token);

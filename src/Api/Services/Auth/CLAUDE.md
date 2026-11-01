@@ -9,7 +9,7 @@ replicated here. The authority for the model is `../../../../../kgsm-docs/system
 ## Locked decisions (do not relitigate)
 
 - **This node holds no key and mints nothing.** There is no sign-in door, no registration, no session
-  registry, no signing key. A bearer is accepted through `TheKrystalShip.KGSM.Sessions` (`AddKgsmSessions`):
+  registry, no signing key. A bearer is accepted through `TheKrystalShip.Auth.Sessions` (`AddSessions`):
   ES256, the key found by discovery and JWKS, the configured issuer and audience, access-token type, a
   30-second skew. Anything else is a `401`.
 - **A token lists actions; a grant is cluster-wide.** What a caller may do is the token's `tks_actions`
@@ -42,7 +42,7 @@ replicated here. The authority for the model is `../../../../../kgsm-docs/system
   A member acting **for** a person forwards that person's own access token, which is a person's like any
   other. The signing algorithm in the token header tells the first two apart.
 - **With no issuer, the node answers its own machine only.** `Sessions__Issuer` blank skips
-  `AddKgsmSessions` and a middleware refuses any non-loopback caller (after the forwarded headers, so a
+  `AddSessions` and a middleware refuses any non-loopback caller (after the forwarded headers, so a
   stranger a local proxy relays is refused). A person cannot authenticate then; a member can, from this
   machine.
 - **Credentials handed out ahead of use are short-lived, not re-evaluated.** A backup download ticket and a
@@ -61,7 +61,7 @@ replicated here. The authority for the model is `../../../../../kgsm-docs/system
   the saver's token lists every action `MaintenanceWindowActions` derives from the windows' tasks; the
   scheduler then runs them as itself, attributed to the subject passed as the engine author and shown
   under the token's display name passed beside it.
-- **Streams end with the token.** The SSE loop's cancellation is `KgsmPerson.UntilExpiry`; the client
+- **Streams end with the token.** The SSE loop's cancellation is `SessionPerson.UntilExpiry`; the client
   reconnects with a fresh token (`Realtime/CLAUDE.md`).
 - **`/.well-known/oauth-protected-resource` names the provider** (RFC 9728): `Sessions__Issuer` when it is a
   URL, `503 no_issuer` otherwise. Anonymous and readable from any origin without credentials, by its own

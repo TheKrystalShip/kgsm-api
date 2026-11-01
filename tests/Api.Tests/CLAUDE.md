@@ -13,7 +13,7 @@ same treatment before the suite runs on a live machine.
 ## How it works (the pattern to follow)
 
 - **`AuthTestFactory : WebApplicationFactory<Program>`** boots the real app with **auth ON**, the
-  sign-in provider stood in for by `KGSM.Sessions.Testing`'s `TestIssuer` (`AuthTestFactory.Provider`, one
+  sign-in provider stood in for by `Auth.Sessions.Testing`'s `TestIssuer` (`AuthTestFactory.Provider`, one
   for the whole run, serving discovery and keys in-process), and the **engine/monitor left unprovisioned**
   so reads degrade to `200` with no external dependency. The sessions package validates its tokens exactly
   as it validates the real provider's.
