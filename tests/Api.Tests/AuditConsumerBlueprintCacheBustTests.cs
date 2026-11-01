@@ -10,6 +10,7 @@ using TheKrystalShip.KGSM.Core.Models;
 using TheKrystalShip.KGSM.Events;
 
 using Xunit;
+using TheKrystalShip.Testing;
 
 namespace TheKrystalShip.Api.Tests;
 
@@ -79,20 +80,11 @@ public sealed class AuditConsumerBlueprintCacheBustTests : IClassFixture<AuditCo
             Runtime = "native",
         });
 
-        // TryRefresh's refresh path is fire-and-forget (Task.Run + SemaphoreSlim, BlueprintCache.cs:58-69)
-        // — the handler returns before the new catalog is in memory. Poll for it: 2 s is generous for a
-        // synchronous fake IBlueprintService with zero I/O, well below any TTL or test timeout.
-        IReadOnlyDictionary<string, Blueprint> refreshed = stillStale;
-        DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(2);
-        while (DateTimeOffset.UtcNow < deadline)
-        {
-            refreshed = cache.GetAll();
-            if (refreshed.ContainsKey(BustFactory.BlueprintB)) break;
-            await Task.Delay(25);
-        }
-
-        Assert.True(refreshed.ContainsKey(BustFactory.BlueprintB),
-            "blueprint.updated event dispatched through KgsmAuditConsumer did NOT bust the BlueprintCache");
+        // TryRefresh's refresh path is fire-and-forget (Task.Run + SemaphoreSlim, BlueprintCache.cs:58-69):
+        // the handler returns before the new catalog is in memory, so the test waits for it.
+        IReadOnlyDictionary<string, Blueprint> refreshed = await Eventually.Yields(
+            () => cache.GetAll() is { } all && all.ContainsKey(BustFactory.BlueprintB) ? all : null,
+            "blueprint.updated dispatched through KgsmAuditConsumer busts the BlueprintCache");
         Assert.False(refreshed.ContainsKey(BustFactory.BlueprintA),
             "cache after bust should reflect catalog B exclusively, not a union — the prior contents were replaced, not appended");
     }

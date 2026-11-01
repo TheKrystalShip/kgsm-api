@@ -8,6 +8,7 @@ using TheKrystalShip.KGSM.Core.Models;
 using TheKrystalShip.KGSM.Core.Models.Enums;
 using TheKrystalShip.KGSM.Cluster.Messaging;
 using TheKrystalShip.Api.Services.Transfers;
+using TheKrystalShip.Testing;
 
 namespace TheKrystalShip.Api.Tests;
 
@@ -345,7 +346,7 @@ public sealed class TransferPair : IAsyncDisposable
         {
             await node.Services.GetRequiredService<TransferStore>().LoadAsync();
             Services.Aggregation.InstanceCache cache = node.Services.GetRequiredService<Services.Aggregation.InstanceCache>();
-            await Until(() => Task.FromResult(cache.Loaded));
+            await Eventually.Holds(() => cache.Loaded, "the roster cache is loaded");
         }
 
         return pair;
@@ -362,18 +363,6 @@ public sealed class TransferPair : IAsyncDisposable
         if (persona is { } p)
             c.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", node.AccessToken(p));
         return c;
-    }
-
-    /// <summary>Polls <paramref name="condition"/> until it holds, or fails the test after ten seconds.</summary>
-    public static async Task Until(Func<Task<bool>> condition, string? what = null)
-    {
-        DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
-        while (!await condition())
-        {
-            if (DateTime.UtcNow > deadline)
-                throw new Xunit.Sdk.XunitException("condition never held: " + (what ?? "(unnamed)"));
-            await Task.Delay(50);
-        }
     }
 
     private ClusterNodeFactory Node(string id, string db, string secret, FakeTransferEngine engine, TimeProvider time) =>

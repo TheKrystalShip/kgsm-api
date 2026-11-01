@@ -14,6 +14,7 @@ using TheKrystalShip.KGSM.Core.Models;
 using TheKrystalShip.KGSM.Dns.Member;
 using TheKrystalShip.KGSM.Dns.Messages;
 using TheKrystalShip.KGSM.Events;
+using TheKrystalShip.Testing;
 
 namespace TheKrystalShip.Api.Tests;
 
@@ -63,7 +64,7 @@ public sealed class TransferTests
         Assert.Equal(job.Transfer.BytesTotal, job.Transfer.BytesDone);
 
         // The commit reaches the source over the bus and removes its copy.
-        await TransferPair.Until(async () =>
+        await Eventually.Holds(async () =>
             (await pair.SourceStore.GetAsync(ticket.TransferId, TransferRole.Source))?.State == TransferState.Committed,
             "the source applies the commit");
         Assert.False(pair.SourceEngine.Has(Instance));
@@ -575,7 +576,7 @@ public sealed class TransferTests
         await pair.TargetSide.RecoverAsync(CancellationToken.None);
 
         Assert.True((await pair.TargetStore.GetAsync(id, TransferRole.Target))!.CommitEnqueued);
-        await TransferPair.Until(async () =>
+        await Eventually.Holds(async () =>
             (await pair.SourceStore.GetAsync(id, TransferRole.Source))?.State == TransferState.Committed,
             "the bus delivers the commit");
         Assert.False(pair.SourceEngine.Has(Instance));
@@ -755,8 +756,7 @@ public sealed class TransferTests
     private static async Task<Job> SettledJobAsync(TransferPair pair, string jobId)
     {
         Services.Commands.JobRegistry jobs = pair.Target.Services.GetRequiredService<Services.Commands.JobRegistry>();
-        await TransferPair.Until(() => Task.FromResult(jobs.Get(jobId) is { } j && JobState.IsTerminal(j.State)),
-            "the transfer job settles");
+        await Eventually.Holds(() => jobs.Get(jobId) is { } j && JobState.IsTerminal(j.State), "the transfer job settles");
         return jobs.Get(jobId)!;
     }
 
@@ -770,8 +770,8 @@ public sealed class TransferTests
     private static async Task RefreshRosterAsync(ClusterNodeFactory node)
     {
         Services.Aggregation.InstanceCache cache = node.Services.GetRequiredService<Services.Aggregation.InstanceCache>();
-        await TransferPair.Until(() => Task.FromResult(cache.TryRefresh()), "a roster refresh starts");
-        await TransferPair.Until(() => Task.FromResult(cache.TryRefresh()), "the roster refresh finishes");
+        await Eventually.Holds(() => cache.TryRefresh(), "a roster refresh starts");
+        await Eventually.Holds(() => cache.TryRefresh(), "the roster refresh finishes");
     }
 
     private static Task<HttpResponseMessage> MemberCallAsync(

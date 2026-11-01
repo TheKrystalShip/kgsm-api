@@ -16,6 +16,7 @@ using TheKrystalShip.KGSM.Cluster.Membership;
 using TheKrystalShip.KGSM.Cluster.Identity;
 using TheKrystalShip.KGSM.Cluster;
 using TheKrystalShip.KGSM.Cluster.Messaging;
+using TheKrystalShip.Testing;
 
 
 namespace TheKrystalShip.Api.Tests;
@@ -66,18 +67,16 @@ public sealed class ClusterTwoNodeTests
                 PingHandler.MessageType, """{"ping":true}""",
                 [new ClusterTarget("node-b", "http://node-b")], CancellationToken.None);
 
-            bool applied = await PollUntilAsync(
-                () => Task.FromResult(pingsB.Count > 0),
-                TimeSpan.FromSeconds(5));
-            Assert.True(applied, "expected node B to apply the message via the cluster bus within 5s");
+            await Eventually.Holds(
+                () => pingsB.Count > 0,
+                "node B to apply the message via the cluster bus");
 
             // The drainer marks its own row `delivered` only AFTER it observes B's 2xx response — that
             // happens strictly after (and racily close to) B applying the handler above, so poll here
             // too rather than a single-shot read right after the revoke poll settles.
-            bool delivered = await PollUntilAsync(
+            await Eventually.Holds(
                 async () => (await GetOutboxRowAsync(factoryA, "node-b"))?.Status == "delivered",
-                TimeSpan.FromSeconds(2));
-            Assert.True(delivered, "expected node A's outbox row for this message to reach 'delivered'");
+                "node A's outbox row for this message to reach 'delivered'");
 
             OutboxRow? row = await GetOutboxRowAsync(factoryA, "node-b");
             Assert.NotNull(row);
@@ -111,14 +110,13 @@ public sealed class ClusterTwoNodeTests
             // While B is "down" (the toggle short-circuits every request to a 503), give the drainer a
             // couple of ticks + at least one backoff-scheduled retry to run, then assert it has NOT
             // delivered and IS actively retrying (Attempts >= 1, still pending).
-            bool retriedWhileDown = await PollUntilAsync(
+            await Eventually.Holds(
                 async () =>
                 {
                     OutboxRow? row = await GetOutboxRowAsync(factoryA, "node-b");
                     return row is { Status: "pending", Attempts: >= 1 };
                 },
-                TimeSpan.FromSeconds(3));
-            Assert.True(retriedWhileDown, "expected at least one failed delivery attempt while B is down");
+                "at least one failed delivery attempt while B is down");
 
             Assert.Equal(0, pingsB.Count);
 
@@ -129,18 +127,16 @@ public sealed class ClusterTwoNodeTests
             // Node B "comes back online".
             toggle.Down = false;
 
-            bool applied = await PollUntilAsync(
-                () => Task.FromResult(pingsB.Count > 0),
-                TimeSpan.FromSeconds(8));
-            Assert.True(applied, "expected the queued message to be redelivered and applied once B recovers");
+            await Eventually.Holds(
+                () => pingsB.Count > 0,
+                "the queued message to be redelivered and applied once B recovers");
 
             // Same race as the happy-path test: A's row flips to `delivered` slightly AFTER B applies
             // the handler (the drainer marks it once the 2xx response comes back) — poll, don't
             // single-shot read.
-            bool delivered = await PollUntilAsync(
+            await Eventually.Holds(
                 async () => (await GetOutboxRowAsync(factoryA, "node-b"))?.Status == "delivered",
-                TimeSpan.FromSeconds(2));
-            Assert.True(delivered, "expected node A's outbox row to reach 'delivered' once B recovers");
+                "node A's outbox row to reach 'delivered' once B recovers");
 
             OutboxRow? deliveredRow = await GetOutboxRowAsync(factoryA, "node-b");
             Assert.NotNull(deliveredRow);
@@ -170,10 +166,9 @@ public sealed class ClusterTwoNodeTests
                 PingHandler.MessageType, """{"ping":true}""",
                 [new ClusterTarget("node-b", "http://node-b")], CancellationToken.None);
 
-            bool dead = await PollUntilAsync(
+            await Eventually.Holds(
                 async () => (await GetOutboxRowAsync(factoryA, "node-b"))?.Status == "dead",
-                TimeSpan.FromSeconds(5));
-            Assert.True(dead, "a token signed with A's secret must be permanently rejected (401) by B and dead-lettered");
+                "a token signed with A's secret must be permanently rejected (401) by B and dead-lettered");
 
             OutboxRow? row = await GetOutboxRowAsync(factoryA, "node-b");
             Assert.NotNull(row);
@@ -307,20 +302,6 @@ public sealed class ClusterTwoNodeTests
         return rows.FirstOrDefault();
     }
 
-    /// <summary>Polls <paramref name="condition"/> every 150ms until it returns <see langword="true"/>
-    /// or <paramref name="timeout"/> elapses (one final check after the deadline) — deterministic-enough
-    /// waiting for a real background drain loop without a fixed sleep.</summary>
-    private static async Task<bool> PollUntilAsync(Func<Task<bool>> condition, TimeSpan timeout)
-    {
-        DateTime deadline = DateTime.UtcNow + timeout;
-        while (DateTime.UtcNow < deadline)
-        {
-            if (await condition())
-                return true;
-            await Task.Delay(TimeSpan.FromMilliseconds(150));
-        }
-        return await condition();
-    }
 
     /// <summary>A <see cref="DelegatingHandler"/> standing in for "is node B reachable right now" —
     /// while <see cref="Down"/> is <see langword="true"/> every request short-circuits to a <c>503</c>

@@ -6,6 +6,7 @@ using TheKrystalShip.Api;
 using TheKrystalShip.Api.Realtime;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
+using TheKrystalShip.Testing;
 
 namespace TheKrystalShip.Api.Tests;
 
@@ -63,7 +64,7 @@ public sealed class ConsoleBridgeTests
 
         await mgr.ReconcileAsync(wd, CancellationToken.None);
         await wd.WaitForFollowOpened("mc");
-        await WaitUntil(() => sent.Count >= 3);
+        await Eventually.Holds(() => sent.Count >= 3, "three lines are published");
 
         Assert.Equal(1, wd.FollowOpenCount("mc")); // exactly one shared bridge, not one per line/subscriber
 
@@ -104,7 +105,7 @@ public sealed class ConsoleBridgeTests
         // The last subscriber leaves -> the next reconcile closes the bridge (cancels the unbounded follow).
         subscribed = false;
         await mgr.ReconcileAsync(wd, CancellationToken.None);
-        await WaitUntil(() => wd.FollowCancelled("mc"));
+        await Eventually.Holds(() => wd.FollowCancelled("mc"), "the follow is cancelled");
         Assert.True(wd.FollowCancelled("mc"));
 
         await mgr.StopAllBridgesForTestAsync();
@@ -123,7 +124,7 @@ public sealed class ConsoleBridgeTests
 
         await mgr.ReconcileAsync(wd, CancellationToken.None);
         await wd.WaitForFollowOpened("web");
-        await WaitUntil(() => wd.FollowOpenCount("web") >= 1);
+        await Eventually.Holds(() => wd.FollowOpenCount("web") >= 1, "the follow is opened");
 
         // Several more reconcile ticks while still subscribed must NOT reopen it (no retry-spam).
         for (int i = 0; i < 5; i++)
@@ -150,14 +151,14 @@ public sealed class ConsoleBridgeTests
         wd.SetFollowThrows("boom"); // the watchdog is down mid-open
 
         await mgr.ReconcileAsync(wd, CancellationToken.None); // must not throw out of reconcile
-        await WaitUntil(() => wd.FollowOpenCount("boom") >= 1);
-        await WaitUntil(() => !mgr.HasBridgeForTest("boom")); // the throwing follow self-ends, drops its entry
+        await Eventually.Holds(() => wd.FollowOpenCount("boom") >= 1, "the throwing follow is opened");
+        await Eventually.Holds(() => !mgr.HasBridgeForTest("boom"), "the throwing follow ends and drops its entry");
         Assert.Empty(sent);                                   // nothing published while failing
 
         // The watchdog recovers: a later reconcile REOPENS the follow (not permanently disabled) and streams.
         wd.SetFollow("boom", ["recovered line"], holdOpenAfter: true);
         await mgr.ReconcileAsync(wd, CancellationToken.None);
-        await WaitUntil(() => sent.Count >= 1);
+        await Eventually.Holds(() => sent.Count >= 1, "the reopened follow publishes");
 
         Assert.True(wd.FollowOpenCount("boom") >= 2); // reopened — transient, recoverable
         Published line = Assert.Single(sent);
@@ -214,12 +215,6 @@ public sealed class ConsoleBridgeTests
 
     // --- helpers -----------------------------------------------------------------------------------
 
-    private static async Task WaitUntil(Func<bool> cond, int timeoutMs = 2000)
-    {
-        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
-        while (!cond() && DateTime.UtcNow < deadline)
-            await Task.Delay(10);
-    }
 
     /// <summary>
     /// A fake <see cref="IWatchdogClient"/> whose console-follow behavior is scripted per instance: a fixed set
@@ -239,12 +234,8 @@ public sealed class ConsoleBridgeTests
         public int FollowOpenCount(string name) => _opened.TryGetValue(name, out int n) ? n : 0;
         public bool FollowCancelled(string name) => _cancelled.TryGetValue(name, out bool c) && c;
 
-        public async Task WaitForFollowOpened(string name, int timeoutMs = 2000)
-        {
-            var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
-            while (FollowOpenCount(name) == 0 && DateTime.UtcNow < deadline)
-                await Task.Delay(10);
-        }
+        public Task WaitForFollowOpened(string name) =>
+            Eventually.Holds(() => FollowOpenCount(name) > 0, $"the follow of {name} is opened");
 
         public Task<IReadOnlyList<WatchdogRunTimes>> GetRunTimesAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<WatchdogRunTimes>>(Array.Empty<WatchdogRunTimes>());
