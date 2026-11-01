@@ -104,52 +104,25 @@ else
     ENV_SEEDED=0
 fi
 
-# ── 2a. The shared cluster secret ─────────────────────────────────────────────
-# Every install is a cluster, at least a cluster of one: members authenticate to each other with the
-# cluster's secret, so a host with no secret file gets a generated one here. A host joining an existing
-# cluster is given that cluster's secret instead (kgsm-meta/NODE-PROVISIONING.md §10·a).
-#
-# Never overwritten: a re-run on a clustered host must not split it apart. Owned by the deploying user
-# so it can be edited without privilege; 0600 because it is a secret.
-if [[ ! -f "$SHARED_CLUSTER_FILE" ]]; then
-    secret="$(openssl rand -hex 32)"
-    log "seeding ${SHARED_CLUSTER_FILE} with a generated secret"
-    $SUDO install -d -m 0755 "$(dirname "$SHARED_CLUSTER_FILE")"
-    $SUDO install -m 0600 -o "$DEPLOY_USER" -g "$DEPLOY_GROUP" /dev/null "$SHARED_CLUSTER_FILE"
-    $SUDO tee "$SHARED_CLUSTER_FILE" >/dev/null <<SHARED_CLUSTER
-# ── KGSM cluster — read by every member on this host ──────────────────────────
-# The secret every member of a cluster carries. It is what proves membership: a member trusts any
-# caller bearing a service token signed with it. This one was generated on this machine; a machine
-# joining another cluster takes that cluster's secret instead.
-#
-# Loaded by each member's unit BEFORE its own env file, so one member can override it deliberately —
-# but a member holding a different secret is a member the others cannot authenticate, and nothing
-# logs that as an error because "no cluster" and "wrong secret" look the same from here.
-Cluster__Secret=${secret}
-
-# Rotating: put the NEW secret above and the OLD one here, roll every member, then clear this. Both
-# are accepted while it is set, so a roll needs no downtime.
-Cluster__SecretPrevious=
-SHARED_CLUSTER
-    $SUDO chown "${DEPLOY_USER}:${DEPLOY_GROUP}" "$SHARED_CLUSTER_FILE"
-    unset secret
+# ── 2a. The configuration this project's units read ──────────────────────────
+# Defined in deploy-common.sh's PROJECT BLOCK; a project with nothing to configure leaves it out.
+if declare -F setup_project_config >/dev/null; then
+    setup_project_config
 fi
 
 # ── 2b. The shared leaf-descriptor directory ──────────────────────────────────
-# Where this leaf declares its configurable surface for the Control Panel. Shared by every leaf
-# and scanned by kgsm-api, so it is created once by whichever project's setup.sh runs first and
-# owned by the deploying user — deploy.sh then writes the descriptor with no privilege. Skipped
+# Where this component declares its configurable surface. Two directories, because a leaf and an
+# anchor are different things: a leaf is one this node runs and kgsm-api scans for, an anchor serves
+# one capability to the whole cluster and merely happens to be here. Only the one this project's
+# descriptor belongs in is created, and it is created once by whichever project's setup.sh runs first
+# and owned by the deploying user — deploy.sh then writes the descriptor with no privilege. Skipped
 # entirely for a project that ships no descriptor.
-if [[ -n "${LEAF_DESCRIPTOR:-}" && -f "$LEAF_DESCRIPTOR" && ! -d "$LEAF_DESCRIPTOR_DIR" ]]; then
-    log "creating ${LEAF_DESCRIPTOR_DIR} (owned by ${DEPLOY_USER}) — the leaf config descriptors"
-    $SUDO install -d -m 0755 -o "$DEPLOY_USER" -g "$DEPLOY_GROUP" "$LEAF_DESCRIPTOR_DIR"
+if [[ -n "${LEAF_DESCRIPTOR:-}" && -f "$LEAF_DESCRIPTOR" ]]; then
+    if descriptor_dir="$(descriptor_dir_for "$LEAF_DESCRIPTOR")" && [[ ! -d "$descriptor_dir" ]]; then
+        log "creating ${descriptor_dir} (owned by ${DEPLOY_USER}) — the config descriptors"
+        $SUDO install -d -m 0755 -o "$DEPLOY_USER" -g "$DEPLOY_GROUP" "$descriptor_dir"
+    fi
 fi
-
-# ── 2c. Serving the node's name ───────────────────────────────────────────────
-# The node is reached at the name the cluster's DNS anchor gives it, served from the site this API
-# generates. Root-owned like the rest of /etc/nginx, which is why it lives here and not in deploy.sh;
-# skipped cleanly when nginx is not installed.
-setup_serving
 
 # ── 3. The user-owned unit directory ──────────────────────────────────────────
 if [[ ! -d "$UNIT_DIR" ]]; then

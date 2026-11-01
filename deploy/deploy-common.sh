@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 #
-# deploy-common.sh — the shared parameter block + helpers for kgsm-api's deploy scripts.
+# deploy-common.sh — the shared parameter block + helpers for this project's deploy scripts.
 #
 # Sourced by BOTH deploy/setup.sh (the one-shot privileged host provisioning) and
 # deploy/deploy.sh (the headless code delivery). Every path, unit name and user lives here
 # exactly once, so the two entry points can never disagree about what this project installs.
 #
-# The canonical source of this pattern is tks/scripts/deploy-template/ — see its README for the
-# contract. This copy is vendored so a standalone kgsm-api clone deploys with no umbrella
-# checkout present. Keep everything below the PROJECT BLOCK in step with the template.
+# This file is vendored per repo — each repo carries its own copy so a standalone clone deploys with
+# no umbrella checkout present. The canonical source is tks/scripts/deploy-template/. A repo's own
+# lines are its PROJECT BLOCK and, at the end, its PROJECT HELPERS; everything else is the template's,
+# written by the template's vendor.sh and checked by `vendor.sh --check`.
 #
 # Not executable on its own.
 
@@ -23,10 +24,10 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # The user that owns the install and runs the service. Everything is provisioned FOR this
 # user so that day-to-day deploys need no privilege at all.
-DEPLOY_USER="${KGSM_API_USER:-${KGSM_DEPLOY_USER:-$(id -un)}}"
+DEPLOY_USER="${KGSM_DEPLOY_USER:-$(id -un)}"
 DEPLOY_GROUP="${KGSM_DEPLOY_GROUP:-$(id -gn)}"
 
-# ── PROJECT BLOCK ─────────────────────────────────────────────────────────────
+# ── PROJECT BLOCK — the only part that changes per repo ───────────────────────
 PROJECT="kgsm-api"
 
 UNITS=("kgsm-api.service")
@@ -146,6 +147,47 @@ setup_project_extras() {
         warn "runtime leaf configuration (the Services panel) stays inert; see deploy/leaf-config/README.md."
     fi
 }
+# The cluster secret every member on this host holds. One file rather than one copy per member: a
+# machine can run more than one member of a cluster — a node and a DNS anchor — and they must all
+# hold the same secret or each concludes separately that it is not clustered. Each unit loads it
+# before its own env file; setup.sh seeds one when it finds none.
+SHARED_CLUSTER_FILE="${KGSM_SHARED_CLUSTER_FILE:-/etc/kgsm/kgsm-cluster.env}"
+
+# The cluster secret, seeded when this host has none, and this node's web-server site.
+# Every install is a cluster, at least a cluster of one: members authenticate to each other with the
+# cluster's secret, so a host with no secret file gets a generated one here. A host joining an existing
+# cluster is given that cluster's secret instead (kgsm-meta/NODE-PROVISIONING.md §10·a).
+#
+# Never overwritten: a re-run on a clustered host must not split it apart. Owned by the deploying user
+# so it can be edited without privilege; 0600 because it is a secret.
+setup_project_config() {
+    local secret
+    if [[ ! -f "$SHARED_CLUSTER_FILE" ]]; then
+        secret="$(openssl rand -hex 32)"
+        log "seeding ${SHARED_CLUSTER_FILE} with a generated secret"
+        $SUDO install -d -m 0755 "$(dirname "$SHARED_CLUSTER_FILE")"
+        $SUDO install -m 0600 -o "$DEPLOY_USER" -g "$DEPLOY_GROUP" /dev/null "$SHARED_CLUSTER_FILE"
+        $SUDO tee "$SHARED_CLUSTER_FILE" >/dev/null <<SHARED_CLUSTER
+# ── KGSM cluster — read by every member on this host ──────────────────────────
+# The secret every member of a cluster carries. It is what proves membership: a member trusts any
+# caller bearing a service token signed with it. This one was generated on this machine; a machine
+# joining another cluster takes that cluster's secret instead.
+#
+# Loaded by each member's unit BEFORE its own env file, so one member can override it deliberately —
+# but a member holding a different secret is a member the others cannot authenticate, and nothing
+# logs that as an error because "no cluster" and "wrong secret" look the same from here.
+Cluster__Secret=${secret}
+
+# Rotating: put the NEW secret above and the OLD one here, roll every member, then clear this. Both
+# are accepted while it is set, so a roll needs no downtime.
+Cluster__SecretPrevious=
+SHARED_CLUSTER
+        $SUDO chown "${DEPLOY_USER}:${DEPLOY_GROUP}" "$SHARED_CLUSTER_FILE"
+        unset secret
+    fi
+
+    setup_serving
+}
 # ── END PROJECT BLOCK ─────────────────────────────────────────────────────────
 
 # ── Derived paths (do not edit) ───────────────────────────────────────────────
@@ -182,19 +224,21 @@ render_polkit_rule() {
     printf '%s\n' "$rendered"
 }
 
-SERVICE="${UNITS[0]}"
+SERVICE="${UNITS[0]}"           # the primary unit, e.g. kgsm-api.service
 PUBLISH_DIR="${REPO_DIR}/artifacts/publish"
 
-# Where every leaf drops its config descriptor. Shared across projects and scanned by kgsm-api —
-# the API holds no list of leaves, so a new leaf becomes configurable by landing a file here.
+# Where a component's config descriptor lands, and the two are separate directories because leaves and
+# anchors are separate things. A LEAF is run by this node: kgsm-api scans the leaves directory, holds
+# no list of its own, and a new leaf becomes configurable by landing a file there. An ANCHOR serves one
+# capability to the whole cluster and is a peer of every node in it — sharing a machine with one is a
+# deployment coincidence — so its descriptor records what runs here and is read by nothing that
+# administers this node's services.
+#
+# Which directory a project uses is decided by the SUFFIX of the descriptor its build produced, and the
+# generator refuses a suffix that disagrees with the identity the component declares. So a component
+# cannot reach the wrong directory without failing its own build.
 LEAF_DESCRIPTOR_DIR="${KGSM_LEAF_DESCRIPTOR_DIR:-/var/lib/kgsm/leaves}"
-# The cluster secret every member on this host holds. One file rather than one copy per member: a
-# machine can run more than one member of a cluster — a node and a DNS anchor — and they must all
-# hold the same secret or each concludes separately that it is not clustered. Each unit loads it
-# before its own env file; setup.sh seeds one when it finds none.
-SHARED_CLUSTER_FILE="${KGSM_SHARED_CLUSTER_FILE:-/etc/kgsm/kgsm-cluster.env}"
-
-
+ANCHOR_DESCRIPTOR_DIR="${KGSM_ANCHOR_DESCRIPTOR_DIR:-/var/lib/kgsm/anchors}"
 
 # Privileged-call indirection, used by setup.sh ONLY. deploy.sh never calls this. An automated
 # run can set SUDO='sudo -A' + SUDO_ASKPASS=… to provision without an interactive prompt; no
@@ -286,17 +330,37 @@ install_units_unprivileged() {
     done
 }
 
-# Install this project's leaf config descriptor into the shared discovery directory. Unprivileged:
-# the directory is owned by DEPLOY_USER (setup.sh created it), so this is a plain file write.
+# Where this project's descriptor belongs, from the suffix its build produced. An unrecognised suffix
+# is refused rather than guessed at: guessing puts an anchor on some node's service board, which has
+# no symptom until somebody reads that board and believes it.
+descriptor_dir_for() {
+    case "$1" in
+        *.anchor.json) printf '%s' "$ANCHOR_DESCRIPTOR_DIR" ;;
+        *.leaf.json)   printf '%s' "$LEAF_DESCRIPTOR_DIR" ;;
+        *)             return 1 ;;
+    esac
+}
+
+# Install this project's config descriptor into the discovery directory its kind belongs to.
+# Unprivileged: the directory is owned by DEPLOY_USER (setup.sh created it), so this is a plain file
+# write.
 #
-# A project with no descriptor file is simply not a leaf — nothing is installed and nothing fails.
-# When the file IS present the descriptor is validated before it lands, because kgsm-api skips a
-# malformed one silently: catching it here is the difference between "the panel has no page for
-# this leaf" and knowing why.
+# A project with no descriptor file describes nothing — nothing is installed and nothing fails. When
+# the file IS present it is validated before it lands, because a reader skips a malformed one
+# silently: catching it here is the difference between "the panel has no page for this" and knowing
+# why.
 install_leaf_descriptor() {
     [[ -n "${LEAF_DESCRIPTOR:-}" && -f "$LEAF_DESCRIPTOR" ]] || return 0
 
-    local dst="${LEAF_DESCRIPTOR_DIR}/${LEAF_ID}.json"
+    local dir
+    if ! dir="$(descriptor_dir_for "$LEAF_DESCRIPTOR")"; then
+        err "${LEAF_DESCRIPTOR} ends in neither .leaf.json nor .anchor.json, so there is no"
+        err "directory it belongs in. The suffix is what says whether this component is one of"
+        err "this node's leaves or an anchor serving the whole cluster."
+        return 1
+    fi
+
+    local dst="${dir}/${LEAF_ID}.json"
 
     # Validate what we can before it lands: it must parse, and its "id" must be the id this
     # project deploys under — a mismatch would install the file under a name kgsm-api then reads
@@ -319,26 +383,26 @@ PY
         fi
     fi
 
-    if [[ ! -d "$LEAF_DESCRIPTOR_DIR" ]]; then
-        err "leaf descriptor directory ${LEAF_DESCRIPTOR_DIR} is missing."
+    if [[ ! -d "$dir" ]]; then
+        err "descriptor directory ${dir} is missing."
         err "run ONCE (it will ask for your sudo password):   ${REPO_DIR}/deploy/setup.sh"
         return 1
     fi
 
     if ! cmp -s "$LEAF_DESCRIPTOR" "$dst"; then
-        log "leaf descriptor changed → ${dst}"
+        log "config descriptor changed → ${dst}"
         install -m 0644 "$LEAF_DESCRIPTOR" "$dst"
     fi
 
     # The action manifest the build writes beside the descriptor, installed under the same name in
-    # the actions/ directory beside it: what the node serves at /.well-known/tks-actions.json as the actions
-    # this component performs, and what the catalog of grantable actions is built from.
+    # the actions/ directory beside it: the actions this component performs, which kgsm-api serves
+    # for the node at /.well-known/tks-actions.json.
     local manifest="${LEAF_DESCRIPTOR%.json}.actions.json"
     if [[ -f "$manifest" ]]; then
-        install -d -m 0755 "${LEAF_DESCRIPTOR_DIR}/actions"
-        if ! cmp -s "$manifest" "${LEAF_DESCRIPTOR_DIR}/actions/${LEAF_ID}.json"; then
-            log "action manifest changed → ${LEAF_DESCRIPTOR_DIR}/actions/${LEAF_ID}.json"
-            install -m 0644 "$manifest" "${LEAF_DESCRIPTOR_DIR}/actions/${LEAF_ID}.json"
+        install -d -m 0755 "${dir}/actions"
+        if ! cmp -s "$manifest" "${dir}/actions/${LEAF_ID}.json"; then
+            log "action manifest changed → ${dir}/actions/${LEAF_ID}.json"
+            install -m 0644 "$manifest" "${dir}/actions/${LEAF_ID}.json"
         fi
     fi
 
@@ -351,15 +415,29 @@ PY
         space="${extra#"${stem}".}"
         space="${space%.actions.json}"
         [[ "$space" == leaf || "$space" == anchor ]] && continue
-        install -d -m 0755 "${LEAF_DESCRIPTOR_DIR}/actions"
-        if ! cmp -s "$extra" "${LEAF_DESCRIPTOR_DIR}/actions/${space}.json"; then
-            log "action manifest changed → ${LEAF_DESCRIPTOR_DIR}/actions/${space}.json"
-            install -m 0644 "$extra" "${LEAF_DESCRIPTOR_DIR}/actions/${space}.json"
+        install -d -m 0755 "${dir}/actions"
+        if ! cmp -s "$extra" "${dir}/actions/${space}.json"; then
+            log "action manifest changed → ${dir}/actions/${space}.json"
+            install -m 0644 "$extra" "${dir}/actions/${space}.json"
+        fi
+    done
+
+    # A component that has changed kind leaves its old files behind, and a stale descriptor in the
+    # leaves directory is read as a leaf however the component now describes itself.
+    local other_dir
+    [[ "$dir" == "$ANCHOR_DESCRIPTOR_DIR" ]] && other_dir="$LEAF_DESCRIPTOR_DIR" || other_dir="$ANCHOR_DESCRIPTOR_DIR"
+    local other
+    for other in "${other_dir}/${LEAF_ID}.json" "${other_dir}/actions/${LEAF_ID}.json"; do
+        if [[ -f "$other" ]]; then
+            log "removing ${other} — this component is described in ${dir}"
+            rm -f "$other"
         fi
     done
 }
 
-# ── The member wire ───────────────────────────────────────────────────────────
+# ── PROJECT HELPERS — this project's own functions, if any, below this line ────
+
+# The member wire.
 
 # Whether this machine is part of a cluster. Read rather than configured: a deploy that had to be
 # told would be a second place to say it, and the two would drift from what the service itself reads.
