@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — a file search reaches shallow files first (2.5.2)
+
+- On `TheKrystalShip.KGSM.Lib` 9.5.0-dev.6, whose instance-file walk is breadth-first: a `files/find` or
+  `files/search` that stops on its scan budget has seen every shallow file before a deep folder spends it.
+
 ### Changed — tokens checked by `TheKrystalShip.Auth.Sessions` (2.5.1)
 
 A person's access token is checked by `TheKrystalShip.Auth.Sessions` 1.0.0-dev.1, the package tks-auth
