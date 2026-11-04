@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — journal appends keep every line under concurrent writes (2.5.3)
+
+The service pins `TheKrystalShip.KGSM.Journal` 2.5.0-dev.3, whose writer appends with `O_APPEND`. Concurrent appends
+no longer overwrite each other's lines.
+
 ### Fixed — a file search reaches shallow files first (2.5.2)
 
 - On `TheKrystalShip.KGSM.Lib` 9.5.0-dev.6, whose instance-file walk is breadth-first: a `files/find` or
