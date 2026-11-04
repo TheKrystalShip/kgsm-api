@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — a component with no unit is a valid descriptor (2.5.4)
+
+A leaf descriptor with `applyMode` `next-invocation` and no `unit` (the native engine's) parses instead of being
+logged as a bad file. It is not a service on the board, and its configuration is reported as not editable here,
+since nothing can restart it. Pins `TheKrystalShip.KGSM.ComponentConfig` 4.2.0.
+
 ### Fixed — journal appends keep every line under concurrent writes (2.5.3)
 
 The service pins `TheKrystalShip.KGSM.Journal` 2.5.0-dev.3, whose writer appends with `O_APPEND`. Concurrent appends

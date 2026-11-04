@@ -127,6 +127,7 @@ public sealed class ServicesAggregator(
             .. installed
                 .Where(d => !LeafCatalog.Default.Any(l => string.Equals(l.Id, d.Id, StringComparison.Ordinal)))
                 .Where(d => !anchored.Contains(d.Id))
+                .Where(d => d.HasUnit)
                 .OrderBy(d => d.Id, StringComparer.Ordinal)
                 .Select(d => new LeafDescriptor(d.Id, d.Unit, d.DisplayName, d.Role, d.OnDemand, LeafHealthSource.None)),
         ];

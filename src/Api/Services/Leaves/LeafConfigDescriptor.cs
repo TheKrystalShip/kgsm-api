@@ -48,6 +48,12 @@ public sealed record LeafConfigDescriptor(
     /// rather than guessed at — the format's forward-compatibility contract.</summary>
     public const int SupportedSchemaVersion = 1;
 
+    /// <summary>The apply mode of a component with no unit: a change applies the next time it runs.</summary>
+    public const string NextInvocation = "next-invocation";
+
+    /// <summary>Whether this component has a unit to restart. One that does not is no service on the board.</summary>
+    public bool HasUnit => !string.Equals(ApplyMode, NextInvocation, StringComparison.Ordinal);
+
     public LeafConfigFieldDef? Field(string key) =>
         Fields.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.Ordinal));
 }
@@ -66,7 +72,7 @@ public static class LeafConfigDescriptorParser
     };
 
     private static readonly string[] Kinds = ["systemd-unit", "env-file", "appsettings"];
-    private static readonly string[] ApplyModes = ["restart", "reload"];
+    private static readonly string[] ApplyModes = ["restart", "reload", LeafConfigDescriptor.NextInvocation];
 
     /// <summary>Parse <paramref name="json"/>. Returns null and sets <paramref name="error"/> on any problem.</summary>
     public static LeafConfigDescriptor? TryParse(string json, out string? error)
@@ -97,16 +103,25 @@ public static class LeafConfigDescriptorParser
             return null;
         }
 
-        if (!Required(raw.Id, "id", ref error) ||
-            !Required(raw.DisplayName, "displayName", ref error) ||
-            !Required(raw.Unit, "unit", ref error) ||
-            !Required(raw.Role, "role", ref error))
-            return null;
-
         string applyMode = raw.ApplyMode ?? "restart";
         if (!ApplyModes.Contains(applyMode, StringComparer.Ordinal))
         {
             error = $"unknown applyMode '{applyMode}'";
+            return null;
+        }
+
+        // A component that applies on its next invocation has no unit; every other mode names the one
+        // restarted to apply a change.
+        bool unitless = string.Equals(applyMode, LeafConfigDescriptor.NextInvocation, StringComparison.Ordinal);
+        if (!Required(raw.Id, "id", ref error) ||
+            !Required(raw.DisplayName, "displayName", ref error) ||
+            (!unitless && !Required(raw.Unit, "unit", ref error)) ||
+            !Required(raw.Role, "role", ref error))
+            return null;
+
+        if (unitless && !string.IsNullOrWhiteSpace(raw.Unit))
+        {
+            error = $"applyMode '{LeafConfigDescriptor.NextInvocation}' has no unit, but the descriptor names '{raw.Unit}'";
             return null;
         }
 
@@ -222,7 +237,7 @@ public static class LeafConfigDescriptorParser
 
         // The optionals are named, so inserting another one cannot silently shift the ones after it.
         return new LeafConfigDescriptor(
-            raw.SchemaVersion, raw.Id!, raw.DisplayName!, raw.Unit!, raw.Role!,
+            raw.SchemaVersion, raw.Id!, raw.DisplayName!, raw.Unit ?? "", raw.Role!,
             raw.OnDemand, applyMode, floors, groups, fields,
             ReadOnly: raw.ReadOnly, ReadOnlyReason: raw.ReadOnlyReason);
     }

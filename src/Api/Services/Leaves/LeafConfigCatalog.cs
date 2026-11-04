@@ -102,6 +102,15 @@ public sealed class LeafConfigCatalog(LeafDescriptorStore descriptors, AnchorDes
             return false;
         }
 
+        // A component with no unit is configured where it runs: nothing here can restart it, and a written
+        // override would be read by no one.
+        if (identity.Descriptor is { HasUnit: false })
+        {
+            reason = $"{identity.DisplayName} has no service to restart; its settings apply the next time it runs "
+                   + "and are edited on its host.";
+            return false;
+        }
+
         // Every unit-file root, not one: the drop-in arrives in /usr/lib on a node that installed
         // kgsm-api from a package and in /etc on a host its setup script provisioned, and systemd
         // applies it from either. Looking in one place answers correctly for one kind of host.

@@ -14,7 +14,7 @@
          automatically by the SetSourceRevisionId target below, so the assembly's InformationalVersion becomes
          e.g. "0.1.0+ab12cd34ef56". The route version stays "v1" (ApiInfo.ApiVersion) — a separate axis. Bump
          this as real releases happen; v1.0 is the PLAN's milestone target, not yet reached. -->
-    <Version>2.5.3</Version>
+    <Version>2.5.4</Version>
 
     <!-- Standard JIT (no Native AOT) — deliberate trade for long-term maintainability:
          it unlocks the conventional MVC controllers + EF Core stack, which AOT forbids.
@@ -64,7 +64,7 @@
   <ItemGroup>
     <!-- Build-only: the attributes arrive as source and the generator as a tool, and the package
          declares no dependencies of its own. -->
-    <PackageReference Include="TheKrystalShip.KGSM.ComponentConfig" Version="4.1.0" PrivateAssets="all" />
+    <PackageReference Include="TheKrystalShip.KGSM.ComponentConfig" Version="4.2.0" PrivateAssets="all" />
 
     <!-- The descriptor's reader, shared with every component that serves its own surface. This API
          reads a leaf's descriptor for the one case the leaf cannot cover — a leaf that is DOWN, which

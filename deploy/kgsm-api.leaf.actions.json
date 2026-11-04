@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "component": "api",
-  "version": "2.5.3",
+  "version": "2.5.4",
   "actions": [
     {
       "id": "alerts.read",
