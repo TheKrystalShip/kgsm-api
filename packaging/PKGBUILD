@@ -29,7 +29,7 @@ groups=('kgsm-node')
 options=('!debug' '!strip')
 # kgsm-base carries the kgsm service account this unit runs as, the /var/lib/kgsm tree it scans for
 # leaf descriptors, the cluster secret, and the preset policy deciding whether it runs here.
-depends=('kgsm-base' 'kgsm' 'systemd' 'glibc' 'aspnet-runtime' 'polkit')
+depends=('kgsm-base' 'kgsm>=4.0.0' 'systemd' 'glibc' 'aspnet-runtime' 'polkit')
 optdepends=(
     'kgsm-web: the Control Panel SPA this serves at / (without it the API runs headless)'
     'kgsm-monitor: host and per-server metrics'

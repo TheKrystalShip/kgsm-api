@@ -19,7 +19,7 @@ public sealed class EngineEnvelopeTrackerTests
     private static EventWrapper Wrapper(string type = "server.started", string instance = "mc") => new()
     {
         EventType = type,
-        Data = JsonSerializer.SerializeToElement(new { InstanceName = instance }),
+        Data = new UnrecognizedEventData { InstanceName = instance },
         Timestamp = new DateTimeOffset(2026, 7, 18, 12, 0, 0, TimeSpan.Zero),
         Actor = "discord:haru",
         Origin = "ui",

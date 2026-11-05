@@ -206,6 +206,7 @@ public class Startup(IConfiguration configuration)
         if (apiOptions.KgsmProvisioned)
         {
             services.AddKgsmEngine(apiOptions.KgsmPath);
+            services.AddSingleton<EngineSettingsEditor>();
             services.AddKgsmJournalReader(new JournalReadOptions
             {
                 EventJournalDirectory = apiOptions.KgsmJournalDir,

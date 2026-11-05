@@ -21,7 +21,11 @@ public sealed class LibraryAuditTests
     private const string HostId = "h1";
     private static readonly DateTimeOffset Ts = new(2026, 8, 22, 9, 15, 0, TimeSpan.Zero);
 
-    private static JsonElement Data(object o) => JsonSerializer.SerializeToElement(o);
+    // The payload as the registered type its event names, read through the envelope as a journal line is.
+    private static KgsmEventDataBase? Data(string type, object o) =>
+        JsonSerializer.Deserialize(
+            "{\"EventType\":\"" + type + "\",\"Data\":" + JsonSerializer.Serialize(o) + "}",
+            TheKrystalShip.KGSM.JournalJsonContext.Default.EventWrapper)!.Data;
 
     [Fact]
     public void AddedEvent_TargetsTheLibraryAndNoServer()
@@ -114,7 +118,7 @@ public sealed class LibraryAuditTests
             Actor: "discord:haru",
             Origin: "ui",
             Hostname: null,
-            Data: Data(new { LibraryName = "ssd", Path = "/mnt/ssd/kgsm" }));
+            Data: Data("library.added", new { LibraryName = "ssd", Path = "/mnt/ssd/kgsm" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
         Assert.NotNull(shaped);
@@ -144,7 +148,7 @@ public sealed class LibraryAuditTests
             Actor: "api:claude",
             Origin: "api",
             Hostname: null,
-            Data: Data(new { LibraryName = "ssd", Verb = "remove", Error = "still holds 3 instances", ExitCode = 44 }));
+            Data: Data(ApiJournal.LibraryFailedEvent, new { LibraryName = "ssd", Verb = "remove", Error = "still holds 3 instances", ExitCode = 44 }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 

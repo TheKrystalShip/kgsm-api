@@ -114,5 +114,5 @@ public sealed class InstanceIdentityTests
         Actor: "discord:haru",
         Origin: "ui",
         Hostname: null,
-        Data: JsonSerializer.SerializeToElement(new { InstanceName = "factorio-42", Key = key }));
+        Data: new InstanceConfigChangedData { InstanceName = "factorio-42", Key = key });
 }

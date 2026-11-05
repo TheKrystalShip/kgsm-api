@@ -23,11 +23,6 @@ namespace TheKrystalShip.Api.Services.Audit;
 /// </summary>
 public static class EngineEventShaping
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.General)
-    {
-        PropertyNameCaseInsensitive = true,
-    };
-
     /// <summary>
     /// Whether an event is a step inside a larger operation rather than the news itself — the brackets
     /// kgsm puts around an install, a stop, an update. Those are live state, not history: the fact
@@ -279,39 +274,22 @@ public static class EngineEventShaping
     private static bool IsSupersededConfigChange(EventHistoryEntry item)
     {
         if (!string.Equals(item.Type, "config.changed", StringComparison.Ordinal)) return false;
-        if (item.Data is not { ValueKind: JsonValueKind.Object } data) return false;
+        if (item.Data is not InstanceConfigChangedData changed) return false;
 
-        // kgsm emits the payload PascalCased ("Key"); JsonElement lookup is case-sensitive, so accept
-        // either spelling rather than depending on the engine's casing staying put.
-        if (!data.TryGetProperty("Key", out JsonElement key) && !data.TryGetProperty("key", out key))
-            return false;
-
-        if (key.ValueKind != JsonValueKind.String) return false;
-
-        string? name = key.GetString();
+        string? name = changed.Key;
         return AuditMapping.IsNoteAttributionKey(name) || AuditMapping.IsDisplayNameKey(name);
     }
 
-    // Deserialize item.Data into T (reflection-based STJ — fine under kgsm-api's JIT runtime, unlike
-    // the engine layer's own AOT-constrained source-gen path), then stamp the envelope-level fields EventService
-    // normally copies onto a typed handler's data (Timestamp/Actor/Origin live on the WRAPPER, not inside
-    // Data — see EventDataBase's remarks) before handing off to the real From*Event mapper. Null/failed
-    // deserialize falls back to a blank T (never throws) so a malformed or absent Data payload still
+    // The payload arrives as the registered type its event names; this takes it as T, stamps the envelope-level
+    // fields EventService normally copies onto a typed handler's data (Timestamp/Actor/Origin live on the WRAPPER,
+    // not inside Data — see EventDataBase's remarks) before handing off to the real From*Event mapper. An absent
+    // payload, or one of another type, falls back to a blank T (never throws) so a line without its payload still
     // yields an honest row via the mapper's own null-handling, rather than vanishing.
     // Constrained to the common root rather than the instance-scoped base: a host-scoped payload carries
     // the same envelope metadata and none of the instance identity, so the shared part is all this needs.
     private static AuditWrite? Map<T>(EventHistoryEntry item, Func<T, AuditWrite> build) where T : KgsmEventDataBase, new()
     {
-        T typed;
-        if (item.Data is { ValueKind: JsonValueKind.Object } data)
-        {
-            try { typed = data.Deserialize<T>(JsonOptions) ?? new T(); }
-            catch (JsonException) { return null; }
-        }
-        else
-        {
-            typed = new T();
-        }
+        T typed = item.Data as T ?? new T();
 
         typed.Timestamp = item.Ts;
         typed.Actor = item.Actor;
@@ -336,16 +314,7 @@ public static class EngineEventShaping
     private static AuditWrite? MapBlueprint<T>(EventHistoryEntry item, Func<T, AuditWrite> build)
         where T : BlueprintEventDataBase, new()
     {
-        T typed;
-        if (item.Data is { ValueKind: JsonValueKind.Object } data)
-        {
-            try { typed = data.Deserialize<T>(JsonOptions) ?? new T(); }
-            catch (JsonException) { return null; }
-        }
-        else
-        {
-            typed = new T();
-        }
+        T typed = item.Data as T ?? new T();
 
         typed.Timestamp = item.Ts;
         typed.Actor = item.Actor;

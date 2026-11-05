@@ -25,7 +25,8 @@ public sealed class ServicesProvisioningController(
     LeafSurfaceRelay relay,
     ApiJournal journal,
     NodeAccess access,
-    ApiOptions options) : ControllerBase
+    ApiOptions options,
+    EngineSettingsEditor? engineSettings = null) : ControllerBase
 {
     private IActionResult? RefuseConfig(string leaf, bool write)
     {
@@ -34,6 +35,21 @@ public sealed class ServicesProvisioningController(
             ? null
             : StatusCode(StatusCodes.Status403Forbidden,
                 new ErrorEnvelope(new ErrorBody("forbidden", $"this needs {action}")));
+    }
+
+    private static bool IsEngine(string leaf) => string.Equals(leaf, ActionIds.EngineLeaf, StringComparison.Ordinal);
+
+    private async Task<IActionResult> ApplyEngineAsync(ComponentConfigUpdate body, CancellationToken ct)
+    {
+        if (engineSettings is null)
+            return NotFound();
+
+        LeafConfigApplyResponse resp =
+            await engineSettings.ApplyAsync(body, AuditPrincipal.ActorString(User), AuditOrigin.Api, ct);
+
+        return resp.ErrorMessage is not null
+            ? StatusCode(StatusCodes.Status400BadRequest, new ErrorEnvelope(new ErrorBody("bad_request", resp.ErrorMessage)))
+            : Ok(resp.Result);
     }
 
     /// <summary>Hands back a leaf's own answer exactly as it gave it — status and bytes both.</summary>
@@ -103,6 +119,10 @@ public sealed class ServicesProvisioningController(
         if (RefuseConfig(leaf, write: false) is { } refused)
             return refused;
 
+        // The engine is no unit and has no surface to relay to: its settings are read from the engine core.
+        if (IsEngine(leaf))
+            return engineSettings?.View() is { } engineView ? Ok(engineView) : NotFound();
+
         // The leaf answers for itself where it can: it owns the descriptor, the file and the rules.
         if (await relay.SendAsync(leaf, HttpMethod.Get, "config", null, CallerId.PersonToken(HttpContext), ct) is { } answered)
             return Relayed(answered);
@@ -124,6 +144,10 @@ public sealed class ServicesProvisioningController(
 
         if (RefuseConfig(leaf, write: true) is { } refused)
             return refused;
+
+        // The engine's change is the engine writing its own settings file, as the caller, with nothing to restart.
+        if (IsEngine(leaf))
+            return await ApplyEngineAsync(body ?? new ComponentConfigUpdate(null, null), ct);
 
         // The leaf applies its own change where it can: it owns the file, the validation and the
         // restart, and it alone knows what the running build will accept.

@@ -1,6 +1,7 @@
 using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Services.Audit;
 using TheKrystalShip.Api.Services.Commands;
+using TheKrystalShip.KGSM.Events;
 
 namespace TheKrystalShip.Api.Tests;
 

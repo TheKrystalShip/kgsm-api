@@ -48,7 +48,9 @@ public sealed class AuditMergeTests : IDisposable
 
     private static EventHistoryEntry EngineEvent(string id, DateTimeOffset ts, string type = "server.started", string instance = "mc") =>
         new(id, ts, type, instance, null, null, null, null,
-            System.Text.Json.JsonSerializer.SerializeToElement(new { InstanceName = instance }));
+            System.Text.Json.JsonSerializer.Deserialize(
+                "{\"EventType\":\"" + type + "\",\"Data\":{\"InstanceName\":\"" + instance + "\"}}",
+                TheKrystalShip.KGSM.JournalJsonContext.Default.EventWrapper)!.Data);
 
     // --- Local-only exclusion: a frozen pre-cutover "engine-looking" row never resurfaces -------------
     [Fact]

@@ -1,3 +1,4 @@
+using TheKrystalShip.KGSM;
 using System.Text.Json;
 using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Services.Audit;
@@ -20,7 +21,11 @@ public sealed class EngineEventShapingTests
     private const string HostId = "h1";
     private static readonly DateTimeOffset Ts = new(2026, 7, 18, 10, 30, 0, TimeSpan.Zero);
 
-    private static JsonElement Data(object o) => JsonSerializer.SerializeToElement(o);
+    // The payload as the registered type its event names, read through the envelope as a journal line is. The anonymous
+    // object stands for the JSON the engine wrote.
+    private static KgsmEventDataBase? Data(string type, object o) =>
+        JsonSerializer.Deserialize(
+            $$"""{"EventType":"{{type}}","Data":{{JsonSerializer.Serialize(o)}}}""", JournalJsonContext.Default.EventWrapper)!.Data;
 
     // --- Fidelity: a mapped type shapes to BYTE-IDENTICAL JSON as the write-time mapper would have ----
     [Fact]
@@ -35,7 +40,7 @@ public sealed class EngineEventShapingTests
             Actor: "system",
             Origin: "system",
             Hostname: null,
-            Data: Data(new { InstanceName = "factorio-test", ExitCode = "137", Restarts = "2" }));
+            Data: Data("server.crashed", new { InstanceName = "factorio-test", ExitCode = "137", Restarts = "2" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
         Assert.NotNull(shaped);
@@ -77,7 +82,7 @@ public sealed class EngineEventShapingTests
             Actor: "discord:haru",
             Origin: "ui",
             Hostname: null,
-            Data: Data(new { InstanceName = "factorio-test" }),
+            Data: Data("server.stopped", new { InstanceName = "factorio-test" }),
             Severity: "warn",
             Outcome: "neutral",
             Summary: "stopped factorio-test");
@@ -108,7 +113,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_abc123", Ts, "server.started", "mc", null, "discord:haru", "ui", null,
-            Data(new { InstanceName = "mc" }));
+            Data("server.started", new { InstanceName = "mc" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -131,7 +136,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_ports1", Ts, "network.ports.opened", "mc", null, null, null, null,
-            Data(new { InstanceName = "mc", Ports = Array.Empty<object>() }));
+            Data("network.ports.opened", new { InstanceName = "mc", Ports = Array.Empty<object>() }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -145,7 +150,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_del1", Ts, "backup.deleted", "mc", null, "discord:haru", "ui", null,
-            Data(new { InstanceName = "mc", Source = "mc-20260731T142233Z-a3f9c1" }));
+            Data("backup.deleted", new { InstanceName = "mc", Source = "mc-20260731T142233Z-a3f9c1" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -166,7 +171,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_upd1", Ts, "server.update.available", "starbound", null, "system:scheduler", "system", null,
-            Data(new { InstanceName = "starbound", CurrentVersion = "16000000", LatestVersion = "16302742" }));
+            Data("server.update.available", new { InstanceName = "starbound", CurrentVersion = "16000000", LatestVersion = "16302742" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -184,7 +189,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_prune1", Ts, "backup.pruned", "mc", null, "system:scheduler", "system", null,
-            Data(new { InstanceName = "mc", Deleted = 3, Kept = 5 }));
+            Data("backup.pruned", new { InstanceName = "mc", Deleted = 3, Kept = 5 }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -219,7 +224,7 @@ public sealed class EngineEventShapingTests
     [InlineData("server.deploy.completed")]
     public void Shape_AStepInsideAnOperation_ReturnsNull(string type)
     {
-        var item = new EventHistoryEntry("evt_x", Ts, type, "mc", null, null, null, null, Data(new { InstanceName = "mc" }));
+        var item = new EventHistoryEntry("evt_x", Ts, type, "mc", null, null, null, null, Data(type, new { InstanceName = "mc" }));
         Assert.Null(EngineEventShaping.Shape(item, HostId));
     }
 
@@ -233,7 +238,7 @@ public sealed class EngineEventShapingTests
         foreach (EventDescriptor descriptor in KgsmEventCatalog.All.Where(d => d.Weight == EventWeight.Phase))
         {
             var item = new EventHistoryEntry(
-                "evt_x", Ts, descriptor.Type, "mc", null, null, null, null, Data(new { InstanceName = "mc" }));
+                "evt_x", Ts, descriptor.Type, "mc", null, null, null, null, Data(descriptor.Type, new { InstanceName = "mc" }));
 
             Assert.Null(EngineEventShaping.Shape(item, HostId));
         }
@@ -262,7 +267,7 @@ public sealed class EngineEventShapingTests
                 continue;
 
             var item = new EventHistoryEntry(
-                "evt_x", Ts, descriptor.Type, "mc", null, null, null, null, Data(new { InstanceName = "mc" }));
+                "evt_x", Ts, descriptor.Type, "mc", null, null, null, null, Data(descriptor.Type, new { InstanceName = "mc" }));
 
             if (EngineEventShaping.Shape(item, HostId) is null)
                 dropped.Add(descriptor.Type);
@@ -289,7 +294,7 @@ public sealed class EngineEventShapingTests
         foreach (string type in LeafLifecycle)
         {
             var item = new EventHistoryEntry(
-                "evt_x", Ts, type, null, null, null, null, null, Data(new { Component = "backend" }));
+                "evt_x", Ts, type, null, null, null, null, null, Data(type, new { Component = "backend" }));
 
             Assert.Null(EngineEventShaping.Shape(item, HostId));
         }
@@ -309,7 +314,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_dec", Ts, AssistantEvents.ActionDeclined, null, null, "discord:haru", "assistant", null,
-            Data(new { Tool = "server_command", DeclineReason = "authority", Instance = "mc" }));
+            Data(AssistantEvents.ActionDeclined, new { Tool = "server_command", DeclineReason = "authority", Instance = "mc" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -334,7 +339,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_dec2", Ts, AssistantEvents.ActionDeclined, null, null, "discord:haru", "assistant", null,
-            Data(new { Tool = "server_command", DeclineReason = "actions_disabled" }));
+            Data(AssistantEvents.ActionDeclined, new { Tool = "server_command", DeclineReason = "actions_disabled" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -349,7 +354,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_prop", Ts, AssistantEvents.ActionProposed, null, null, "discord:haru", "assistant", null,
-            Data(new { Kind = "Backup", Instance = "mc", ExpiresInSec = 300 }));
+            Data(AssistantEvents.ActionProposed, new { Kind = "Backup", Instance = "mc", ExpiresInSec = 300 }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -372,7 +377,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_claim", Ts, AssistantEvents.ClaimCorrected, null, null, "discord:haru", "assistant", null,
-            Data(new { Check = "unbacked_action", Resolution = "corrected", Net = "outer", ConversationId = "web:u:1" }));
+            Data(AssistantEvents.ClaimCorrected, new { Check = "unbacked_action", Resolution = "corrected", Net = "outer", ConversationId = "web:u:1" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -396,7 +401,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_auth", Ts, AssistantEvents.BlueprintAuthored, null, null, "discord:haru", "assistant", null,
-            Data(new
+            Data(AssistantEvents.BlueprintAuthored, new
             {
                 BlueprintName = "terraria",
                 Probe = "__bp_probe_terraria__",
@@ -428,7 +433,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_start", Ts, AssistantEvents.BlueprintAuthoringStarted, null, null, "discord:haru", "assistant", null,
-            Data(new { BlueprintName = "terraria", Probe = "__bp_probe_terraria__" }));
+            Data(AssistantEvents.BlueprintAuthoringStarted, new { BlueprintName = "terraria", Probe = "__bp_probe_terraria__" }));
 
         Assert.Null(EngineEventShaping.Shape(item, HostId));
     }
@@ -442,7 +447,7 @@ public sealed class EngineEventShapingTests
     public void Shape_Ready_IsItsOwnFactAndNotSilent()
     {
         var item = new EventHistoryEntry(
-            "evt_ready", Ts, "server.ready", "mc", null, null, null, null, Data(new { InstanceName = "mc" }));
+            "evt_ready", Ts, "server.ready", "mc", null, null, null, null, Data("server.ready", new { InstanceName = "mc" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -461,7 +466,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_unknown1", Ts, "server.some_future_thing", "mc", null, "discord:haru", "ui", null,
-            Data(new { InstanceName = "mc", Blueprint = "factorio" }));
+            Data("server.some_future_thing", new { InstanceName = "mc", Blueprint = "factorio" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -485,7 +490,7 @@ public sealed class EngineEventShapingTests
     {
         var item = new EventHistoryEntry(
             "evt_dns1", Ts, "dns.certificate.failed", null, null, "system:dns", "system", "hotrod",
-            Data(new { Name = "walter.nodes.example.com", Member = "hotrod" }),
+            Data("dns.certificate.failed", new { Name = "walter.nodes.example.com", Member = "hotrod" }),
             Producer: "kgsm-dns",
             Severity: "warn", Outcome: "failure",
             Summary: "could not get a certificate for walter.nodes.example.com — rate limited");
@@ -544,7 +549,11 @@ public sealed class BlueprintEventShapingTests
     private const string HostId = "h1";
     private static readonly DateTimeOffset Ts = new(2026, 7, 27, 12, 0, 0, TimeSpan.Zero);
 
-    private static JsonElement Data(object o) => JsonSerializer.SerializeToElement(o);
+    // The payload as the registered type its event names, read through the envelope as a journal line is. The anonymous
+    // object stands for the JSON the engine wrote.
+    private static KgsmEventDataBase? Data(string type, object o) =>
+        JsonSerializer.Deserialize(
+            $$"""{"EventType":"{{type}}","Data":{{JsonSerializer.Serialize(o)}}}""", JournalJsonContext.Default.EventWrapper)!.Data;
 
     [Fact]
     public void Created_ShapesToABlueprintCreatedRow_TargetingTheBlueprint()
@@ -553,7 +562,7 @@ public sealed class BlueprintEventShapingTests
             Id: "evt_bp1", Ts: Ts, Type: "blueprint.created", Instance: null,
             Blueprint: "factorio",
             Actor: "discord:haru", Origin: "ui", Hostname: null,
-            Data: Data(new { BlueprintName = "factorio", Tier = "user", OverridesSystem = true, Runtime = "native" }));
+            Data: Data("blueprint.created", new { BlueprintName = "factorio", Tier = "user", OverridesSystem = true, Runtime = "native" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -577,7 +586,7 @@ public sealed class BlueprintEventShapingTests
     {
         var item = new EventHistoryEntry(
             Id: "evt_bp2", Ts: Ts, Type: "blueprint.updated", Instance: null, Blueprint: "palworld", Actor: "discord:haru", Origin: "ui", Hostname: null,
-            Data: Data(new { BlueprintName = "palworld", Tier = "user", OverridesSystem = false, Runtime = "native" }));
+            Data: Data("blueprint.updated", new { BlueprintName = "palworld", Tier = "user", OverridesSystem = false, Runtime = "native" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -591,7 +600,7 @@ public sealed class BlueprintEventShapingTests
     {
         var item = new EventHistoryEntry(
             Id: "evt_bp3", Ts: Ts, Type: "blueprint.removed", Instance: null, Blueprint: "palworld", Actor: "discord:haru", Origin: "ui", Hostname: null,
-            Data: Data(new { BlueprintName = "palworld", Tier = "user", RevertedToSystem = true }));
+            Data: Data("blueprint.removed", new { BlueprintName = "palworld", Tier = "user", RevertedToSystem = true }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -606,7 +615,7 @@ public sealed class BlueprintEventShapingTests
     {
         var item = new EventHistoryEntry(
             Id: "evt_bp4", Ts: Ts, Type: "blueprint.removed", Instance: null, Blueprint: "teamfortress2", Actor: "discord:haru", Origin: "ui", Hostname: null,
-            Data: Data(new { BlueprintName = "teamfortress2", Tier = "user", RevertedToSystem = false }));
+            Data: Data("blueprint.removed", new { BlueprintName = "teamfortress2", Tier = "user", RevertedToSystem = false }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -622,7 +631,7 @@ public sealed class BlueprintEventShapingTests
         // so the key is absent rather than answered.
         var item = new EventHistoryEntry(
             Id: "evt_bp5", Ts: Ts, Type: "blueprint.updated", Instance: null, Blueprint: "factorio", Actor: "discord:haru", Origin: "ui", Hostname: null,
-            Data: Data(new { BlueprintName = "factorio", Tier = "user" }));
+            Data: Data("blueprint.updated", new { BlueprintName = "factorio", Tier = "user" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -640,7 +649,7 @@ public sealed class BlueprintEventShapingTests
         var item = new EventHistoryEntry(
             Id: "evt_inst1", Ts: Ts, Type: "server.installed", Instance: "fac-1", Blueprint: null,
             Actor: "user:heisen", Origin: "ui", Hostname: null,
-            Data: Data(new { InstanceName = "fac-1", Blueprint = "factorio", Library = "ssd" }));
+            Data: Data("server.installed", new { InstanceName = "fac-1", Blueprint = "factorio", Library = "ssd" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -657,7 +666,7 @@ public sealed class BlueprintEventShapingTests
         var item = new EventHistoryEntry(
             Id: "evt_mv1", Ts: Ts, Type: "server.moved", Instance: "fac-1", Blueprint: null,
             Actor: "user:heisen", Origin: "ui", Hostname: null,
-            Data: Data(new { InstanceName = "fac-1", FromLibrary = "ssd", ToLibrary = "archive" }));
+            Data: Data("server.moved", new { InstanceName = "fac-1", FromLibrary = "ssd", ToLibrary = "archive" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 
@@ -677,7 +686,7 @@ public sealed class BlueprintEventShapingTests
         var item = new EventHistoryEntry(
             Id: "evt_mv2", Ts: Ts, Type: "server.moved", Instance: "fac-1", Blueprint: null,
             Actor: "user:heisen", Origin: "api", Hostname: null,
-            Data: Data(new { InstanceName = "fac-1", FromLibrary = "unregistered", ToLibrary = "ssd" }));
+            Data: Data("server.moved", new { InstanceName = "fac-1", FromLibrary = "unregistered", ToLibrary = "ssd" }));
 
         AuditRecord? shaped = EngineEventShaping.Shape(item, HostId);
 

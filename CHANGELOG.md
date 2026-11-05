@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-11-05
+
+### Added — the engine's settings are editable on the leaf-config contract
+
+`GET` and `PUT` at `/hosts/{id}/services/kgsm/config` answer with the same `ComponentConfigView` and
+`ComponentConfigUpdate` every leaf uses. The view is the engine's own reading of each setting in its generated
+descriptor, with the person's settings file as the override and an environment variable as the floor; a change runs
+`engine config set` through `EngineCli` as the caller, applies the next time the engine runs, and is audited by key.
+Resetting a key stores its declared default, since the engine has no unset. `kgsm:engine.config.read` and
+`kgsm:engine.config.write` gate the route as before.
+
+### Changed — audit shaping reads the payload's registered type
+
+An event's payload is the registered type its event names (`TheKrystalShip.KGSM.Journal` 3.1.0). `EngineEventShaping`
+takes `item.Data` as the mapper's payload type instead of deserializing a JSON element, and `CommandOutcomeEventData`,
+the payload of `command.failed`, `command.refused` and `command.cancelled`, is the Journal's.
+
 ### Changed — the API reaches the native engine through its packages
 
 The API no longer references `TheKrystalShip.KGSM.Lib`. It pins `TheKrystalShip.KGSM.Engine`,
