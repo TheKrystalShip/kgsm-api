@@ -3,7 +3,7 @@ using TheKrystalShip.Api.Services.Aggregation;
 using TheKrystalShip.Api.Services.Integrations;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 namespace TheKrystalShip.Api.Services.Players;
 
@@ -79,7 +79,7 @@ public sealed class IdleServerWatcher(
         IReadOnlyDictionary<string, WatchdogInstancePresence>? presence;
         using (var probe = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
         using (var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, probe.Token))
-            presence = await watchdog.GetPlayerPresenceAsync(linked.Token).ConfigureAwait(false);
+            presence = await watchdog.PlayersAsync(linked.Token).ConfigureAwait(false);
 
         // No answer from the supervisor is not "everything is empty" — it is not knowing. Every arming
         // clock is dropped, so a server that really is idle re-arms from zero once presence is readable
@@ -98,7 +98,7 @@ public sealed class IdleServerWatcher(
             if (!IsMeasuredRunning(instance)) continue; // stopped, or the engine could not be read
             live.Add(instance);
 
-            if (_tracker.Observe(instance, entry.Players.Count, now) is { } been)
+            if (_tracker.Observe(instance, entry.Players.Length, now) is { } been)
                 Announce(instance, been, now);
         }
 

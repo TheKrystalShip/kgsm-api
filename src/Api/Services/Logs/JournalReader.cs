@@ -14,7 +14,7 @@ namespace TheKrystalShip.Api.Services.Logs;
 /// merges every configured leaf unit in chronological order, each entry tagged with its <c>_SYSTEMD_UNIT</c>
 /// and carrying an opaque <c>__CURSOR</c> — which is exactly the keyset cursor reference/node-api.md asks for.
 /// So this reader just shells journalctl (host-OS introspection, like the planned process table — NOT engine
-/// data, so deliberately NOT routed through kgsm-lib), parses the NDJSON, and maps each entry to a
+/// data, so deliberately NOT routed through the engine layer), parses the NDJSON, and maps each entry to a
 /// <see cref="LogLine"/>. Honesty: a journalctl failure (missing binary, no read access) degrades to an
 /// empty page, never a fabricated line.
 /// </para>

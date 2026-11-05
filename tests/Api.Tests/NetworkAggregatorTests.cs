@@ -6,7 +6,7 @@ using TheKrystalShip.Api.Services.Aggregation;
 using TheKrystalShip.Api.Services.Leaves;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Exceptions;
+
 
 namespace TheKrystalShip.Api.Tests;
 
@@ -44,7 +44,7 @@ public sealed class NetworkAggregatorTests
         // Firewall owns 2456/udp only; the server requires 2456/udp + 2457/udp.
         var fw = new FakeFirewall
         {
-            OnList = _ => Ok([new FirewallOwnedRule("valheim", [Port(2456, "udp")])]),
+            OnList = _ => Ok([new FirewallOwnedRule("valheim", [Dto(2456, "udp")])]),
         };
         NetworkAggregator agg = Aggregator(provisioned: true, fw);
 
@@ -104,7 +104,7 @@ public sealed class NetworkAggregatorTests
         // A required range 2456-2458/udp expands to three rows; the firewall owns the whole range.
         var fw = new FakeFirewall
         {
-            OnList = _ => Ok([new FirewallOwnedRule("valheim", [Range(2456, 2458, "udp")])]),
+            OnList = _ => Ok([new FirewallOwnedRule("valheim", [DtoRange(2456, 2458, "udp")])]),
         };
         NetworkAggregator agg = Aggregator(provisioned: true, fw);
 
@@ -139,7 +139,7 @@ public sealed class NetworkAggregatorTests
         // legacy behaviour), never inactive. Firewall owns 2456 only.
         var fw = new FakeFirewall
         {
-            OnList = _ => Ok([new FirewallOwnedRule("valheim", [Port(2456, "udp")])], FirewallEnforcement.Unknown),
+            OnList = _ => Ok([new FirewallOwnedRule("valheim", [Dto(2456, "udp")])], FirewallEnforcement.Unknown),
         };
         NetworkAggregator agg = Aggregator(provisioned: true, fw);
 
@@ -162,7 +162,7 @@ public sealed class NetworkAggregatorTests
             OnList = instance =>
             {
                 Assert.Null(instance);
-                return Ok([new FirewallOwnedRule("valheim", [Port(2456, "udp"), Port(27015, "tcp")])]);
+                return Ok([new FirewallOwnedRule("valheim", [Dto(2456, "udp"), Dto(27015, "tcp")])]);
             },
         };
         NetworkAggregator agg = Aggregator(provisioned: true, fw);
@@ -246,7 +246,9 @@ public sealed class NetworkAggregatorTests
     }
 
     private static PortMapping Port(int port, string proto) => new() { Start = port, End = port, Protocol = proto };
+    private static PortDto Dto(int port, string proto) => new(port, port, proto);
     private static PortMapping Range(int start, int end, string proto) => new() { Start = start, End = end, Protocol = proto };
+    private static PortDto DtoRange(int start, int end, string proto) => new(start, end, proto);
 
     private static FirewallListResult Ok(
         IReadOnlyList<FirewallOwnedRule> rules, FirewallEnforcement enforcement = FirewallEnforcement.Enforcing) =>
@@ -276,7 +278,7 @@ public sealed class NetworkAggregatorTests
 
         // The mutating half carries the caller's actor/origin, which the authority repeats onto the
         // edge it records. This aggregator only reads, so both stay unimplemented.
-        public Task<FirewallActionResult> EnsureOpenAsync(string instanceName, IReadOnlyList<PortMapping> ports, string? actor = null, string? origin = null, CancellationToken cancellationToken = default) =>
+        public Task<FirewallActionResult> EnsureOpenAsync(string instanceName, IReadOnlyList<PortDto> ports, string? actor = null, string? origin = null, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
         public Task<FirewallActionResult> RemoveAsync(string instanceName, string? actor = null, string? origin = null, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();

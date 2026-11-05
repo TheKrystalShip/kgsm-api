@@ -9,8 +9,8 @@ using TheKrystalShip.Api.Services.Leaves;
 using TheKrystalShip.Api.Services.Scheduling;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
-using TheKrystalShip.KGSM.Core.Scheduling;
+using TheKrystalShip.KGSM.Api.Engine;
+using TheKrystalShip.KGSM.Engine.Contracts.Scheduling;
 
 namespace TheKrystalShip.Api.Controllers;
 
@@ -422,7 +422,7 @@ public sealed class ServerSettingsController(
 
         try
         {
-            IReadOnlyList<string> enabled = await watchdog.GetEnabledNamesAsync(ct).ConfigureAwait(false);
+            IReadOnlyList<string> enabled = await watchdog.EnabledAsync(ct).ConfigureAwait(false);
             return enabled.Contains(id, StringComparer.Ordinal);
         }
         catch (System.Net.Http.HttpRequestException ex)
@@ -480,13 +480,13 @@ public sealed class ServerSettingsController(
     // This instance's scheduler-computed state (each window's next fire and last run) comes ONLY from the
     // scheduler leaf's status socket. Null when the scheduler is not provisioned (client unregistered) or
     // unreachable, or when the leaf reports no row for this instance — honest unknown, never fabricated.
-    // GetStatusAsync never throws (returns null on failure).
+    // StatusAsync never throws (returns null on failure).
     private async Task<SchedulerInstanceStatus?> ReadSchedulerStatusAsync(string id, CancellationToken ct)
     {
         if (HttpContext.RequestServices.GetService(typeof(SchedulerClient)) is not SchedulerClient scheduler)
             return null;
 
-        SchedulerStatusResponse? status = await scheduler.GetStatusAsync(ct).ConfigureAwait(false);
+        SchedulerStatusResponse? status = await scheduler.StatusAsync(ct).ConfigureAwait(false);
         return status?.Instances?
             .FirstOrDefault(i => string.Equals(i.Name, id, StringComparison.Ordinal));
     }

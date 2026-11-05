@@ -5,7 +5,7 @@ using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Services.Auth;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 namespace TheKrystalShip.Api.Controllers;
 
@@ -20,7 +20,7 @@ namespace TheKrystalShip.Api.Controllers;
 /// </summary>
 /// <remarks>
 /// <para><b>Degrade gracefully — never a 500.</b> The durable record is the watchdog's LogFile, read via
-/// kgsm-lib's <see cref="IWatchdogClient.GetConsoleTailAsync"/>. That call already degrades a 404 (unknown /
+/// the engine layer's <see cref="IWatchdogClient.ConsoleTailAsync"/>. That call already degrades a 404 (unknown /
 /// non-native / no-console instance) to an EMPTY list rather than throwing. This controller handles the two
 /// remaining degrade cases the same honest way — <c>{ lines: [] }</c>, not an error:
 /// the watchdog being <b>absent</b> (not provisioned → no <see cref="IWatchdogClient"/> resolved) and the
@@ -68,8 +68,8 @@ public sealed class ServerConsoleController(ILogger<ServerConsoleController> log
 
         try
         {
-            WatchdogConsoleWindow window = await watchdog
-                .GetConsoleWindowAsync(id, lines, run: CurrentRun, endOffset: before ?? -1, ct)
+            ConsoleWindow window = await watchdog
+                .ConsoleWindowAsync(id, lines, run: CurrentRun, endOffset: before ?? -1, ct)
                 .ConfigureAwait(false);
             return Ok(new ConsoleScrollback(window.Lines, window.Start, window.End, window.HasEarlier));
         }
@@ -113,7 +113,7 @@ public sealed class ServerConsoleController(ILogger<ServerConsoleController> log
         if (HttpContext.RequestServices.GetService(typeof(IWatchdogClient)) is not IWatchdogClient watchdog)
             return NotFound();
 
-        WatchdogConsoleDownload? download;
+        ConsoleDownload? download;
         try
         {
             download = await watchdog.OpenConsoleDownloadAsync(id, run: CurrentRun, ct).ConfigureAwait(false);

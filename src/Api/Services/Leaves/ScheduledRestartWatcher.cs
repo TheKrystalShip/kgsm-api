@@ -1,7 +1,7 @@
 using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Services.Integrations;
 using TheKrystalShip.Api.Services.Scheduling;
-using TheKrystalShip.KGSM.Core.Scheduling;
+using TheKrystalShip.KGSM.Engine.Contracts.Scheduling;
 
 namespace TheKrystalShip.Api.Services.Leaves;
 
@@ -71,7 +71,7 @@ public sealed class ScheduledRestartWatcher(
     {
         if (services.GetService(typeof(SchedulerClient)) is not SchedulerClient scheduler) return;
 
-        SchedulerStatusResponse? snapshot = await scheduler.GetStatusAsync(ct).ConfigureAwait(false);
+        SchedulerStatusResponse? snapshot = await scheduler.StatusAsync(ct).ConfigureAwait(false);
         // Not knowing what is scheduled is not the same as nothing being scheduled: say nothing, and
         // keep what was already warned about so a blip does not produce a second warning.
         if (snapshot is null) return;
@@ -160,6 +160,6 @@ public sealed class ScheduledRestartWatcher(
     }
 
     private bool IsMeasuredRunning(string instance) =>
-        instances.Statuses.TryGetValue(instance, out KGSM.Core.Models.Reading<KGSM.Core.Models.InstanceRuntimeStatus>? reading)
+        instances.Statuses.TryGetValue(instance, out KGSM.Api.Engine.Reading<KGSM.Api.Engine.InstanceRuntimeStatus>? reading)
         && reading is { IsMeasured: true, Value.Status: true };
 }

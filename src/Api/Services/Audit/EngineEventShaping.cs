@@ -293,7 +293,7 @@ public static class EngineEventShaping
     }
 
     // Deserialize item.Data into T (reflection-based STJ — fine under kgsm-api's JIT runtime, unlike
-    // kgsm-lib's own AOT-constrained source-gen path), then stamp the envelope-level fields EventService
+    // the engine layer's own AOT-constrained source-gen path), then stamp the envelope-level fields EventService
     // normally copies onto a typed handler's data (Timestamp/Actor/Origin live on the WRAPPER, not inside
     // Data — see EventDataBase's remarks) before handing off to the real From*Event mapper. Null/failed
     // deserialize falls back to a blank T (never throws) so a malformed or absent Data payload still

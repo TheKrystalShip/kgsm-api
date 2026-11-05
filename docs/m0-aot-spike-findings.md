@@ -9,10 +9,10 @@
 >
 > **Why this is sound, not a regression:**
 > - The API is the **one** ecosystem component that is *not embedded* in an AOT host
->   (unlike kgsm-lib, which must stay AOT-safe to embed in the monitor). It's also the
+>   (unlike the engine packages, which stay AOT-safe). It's also the
 >   broadest, fastest-churning surface — exactly where AOT friction is highest.
 > - It does **not** break ecosystem correctness: AOT-safe code runs fine under JIT, so
->   the API still consumes kgsm-lib unchanged; the leaves are separate processes.
+>   the API consumes the engine packages; the leaves are separate processes.
 > - Cost paid: the single 14 MB native binary becomes a ~self-contained JIT deploy
 >   (larger, still no runtime install). Consistency with the AOT toolchain is the real
 >   thing traded — accepted.

@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using TheKrystalShip.Api.Services.Auth;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 
 namespace TheKrystalShip.Api.Tests;
@@ -325,7 +325,7 @@ public sealed class ServerNoteTests
         {
             Name = "noted",
             BlueprintFile = "factorio.bp.yaml",
-            Note = InstanceNote.Encode("Modpack v2.4 — see #mods"),
+            Note = "Modpack v2.4 — see #mods",
             NoteUpdatedBy = "discord:cristian",
             NoteUpdatedAt = "2026-08-02T14:31:07Z",
         };

@@ -9,7 +9,7 @@ using TheKrystalShip.Api.Services.Auth;
 using TheKrystalShip.Api.Services.Players;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 
 namespace TheKrystalShip.Api.Tests;
@@ -189,7 +189,7 @@ public sealed class ServerPlayersControllerTests
     }
 
     /// <summary>
-    /// The same engine seam with a supervisor that cannot be reached — kgsm-lib reports that as a null
+    /// The same engine seam with a supervisor that cannot be reached — the engine layer reports that as a null
     /// presence map, not an exception.
     /// </summary>
     private sealed class UnreachableWatchdogFactory : AuthTestFactory
@@ -215,11 +215,11 @@ public sealed class ServerPlayersControllerTests
     /// </summary>
     private sealed class FakePresenceWatchdog(IReadOnlyDictionary<string, string>? detection) : IWatchdogClient
     {
-        public Task<IReadOnlyDictionary<string, WatchdogInstancePresence>?> GetPlayerPresenceAsync(
+        public Task<IReadOnlyDictionary<string, WatchdogInstancePresence>?> PlayersAsync(
             CancellationToken cancellationToken = default) =>
             Task.FromResult(detection?.ToDictionary(
                     kvp => kvp.Key,
-                    kvp => new WatchdogInstancePresence { Detection = kvp.Value },
+                    kvp => new WatchdogInstancePresence(kvp.Value, []),
                     StringComparer.Ordinal)
                 as IReadOnlyDictionary<string, WatchdogInstancePresence>);
 
@@ -228,31 +228,34 @@ public sealed class ServerPlayersControllerTests
         // ---- unused by these tests ----
         public Task<bool> IsReadyAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<WatchdogReadyState?> GetReadyAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<WatchdogActionResult> StartAsync(string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<WatchdogActionResult> StopAsync(string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<WatchdogActionResult> BeginMaintenanceAsync(string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<WatchdogActionResult> EndMaintenanceAsync(string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogActionResult> StartAsync(string instance, bool force = false, string? origin = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogHealth> HealthAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogVersionInfo> VersionAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<MemoryGateState?> MemoryGateAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogActionResult> StopAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogActionResult> BeginMaintenanceAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogActionResult> EndMaintenanceAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<WatchdogActionResult> EnableAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<WatchdogActionResult> DisableAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<IReadOnlyList<string>> GetEnabledNamesAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<IReadOnlyList<string>> EnabledAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<WatchdogActionResult> ForgetAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<WatchdogActionResult> SetCpuPriorityAsync(string instanceName, string priority, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<WatchdogActionResult> RestartAsync(string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<WatchdogInstanceState?> GetStatusAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogActionResult> RestartAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogInstanceState?> StatusAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<IReadOnlyList<WatchdogInstanceState>> ListAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<IReadOnlyList<WatchdogRunTimes>> GetRunTimesAsync(CancellationToken cancellationToken = default) =>
+        public Task<IReadOnlyList<WatchdogRunTimes>> RunTimesAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<WatchdogRunTimes>>(Array.Empty<WatchdogRunTimes>());
         public IAsyncEnumerable<string> FollowConsoleAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
 
         // The console-run pair — stubbed. This fake is not about consoles; a caller reaching here would
         // be testing something it does not stand in for.
-        public Task<IReadOnlyList<WatchdogConsoleRun>> GetConsoleRunsAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<WatchdogConsoleRun>> ConsoleRunsAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<string>> GetConsoleRunTailAsync(string instanceName, int run, int lines, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<WatchdogConsoleWindow> GetConsoleWindowAsync(string instanceName, int lines, int run, long endOffset, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<WatchdogConsoleDownload?> OpenConsoleDownloadAsync(string instanceName, int run, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<string>> GetConsoleTailAsync(string instanceName, int lines, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<WatchdogUpnpList?> GetUpnpAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<IReadOnlyList<string>> ConsoleTailAsync(string instanceName, int run, int lines, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<ConsoleWindow> ConsoleWindowAsync(string instanceName, int lines, int run, long endOffset, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<ConsoleDownload?> OpenConsoleDownloadAsync(string instanceName, int run, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<string>> ConsoleTailAsync(string instanceName, int lines, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogUpnpList?> UpnpAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     }
 
     private sealed class FakePresenceInstanceService : IInstanceService

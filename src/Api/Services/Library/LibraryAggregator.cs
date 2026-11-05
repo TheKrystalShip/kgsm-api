@@ -2,7 +2,7 @@ using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Data;
 using TheKrystalShip.Api.Services.Players;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 namespace TheKrystalShip.Api.Services.Library;
 
@@ -16,7 +16,7 @@ namespace TheKrystalShip.Api.Services.Library;
 /// <remarks>
 /// <para>
 /// The blueprint data is served from the in-memory <see cref="BlueprintCache"/> (refreshed every 60s by
-/// a background timer). The cache resolves <c>IBlueprintService</c> (a transient kgsm-lib service that shells
+/// a background timer). The cache resolves <c>IBlueprintService</c> (a transient the engine layer service that shells
 /// <c>kgsm.sh</c>) on each refresh; an unconfigured engine degrades to an empty catalog with a one-time log
 /// (the engine is base, not a §4·b leaf).
 /// </para>
@@ -109,7 +109,7 @@ public sealed class LibraryAggregator
     }
 
     /// <summary>
-    /// Map one kgsm-lib <see cref="Blueprint"/> (+ its optional cached RAWG row) to the honest
+    /// Map one the engine layer <see cref="Blueprint"/> (+ its optional cached RAWG row) to the honest
     /// <see cref="LibraryEntry"/>. Pure: the row IS the existence record (the worker is the sole writer and
     /// only sets <c>CoverFile</c>/<c>HeroFile</c> after the bytes land), so a non-empty file name → build the
     /// absolute serving URL; no <c>File.Exists</c> here (the serving endpoint does the real existence check).
@@ -125,7 +125,7 @@ public sealed class LibraryAggregator
             : bp.Metadata!.DisplayName!;
 
         // The blueprint's declared default ports — already the canonical structured form (kgsm emits
-        // [{start,end,protocol}] on `blueprints --json`, kgsm-lib types it List<PortMapping>), so the
+        // [{start,end,protocol}] on `blueprints --json`, the engine layer types it List<PortMapping>), so the
         // API just projects to the DTO; it never parses a port string. Empty when none declared.
         IReadOnlyList<LibraryPort> ports =
         [

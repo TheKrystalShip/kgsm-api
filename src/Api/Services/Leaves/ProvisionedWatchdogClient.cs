@@ -1,6 +1,5 @@
+using TheKrystalShip.KGSM.Watchdog.Model;
 using TheKrystalShip.Api.Services.Auth;
-using TheKrystalShip.KGSM.Core.Interfaces;
-using TheKrystalShip.KGSM.Core.Models;
 
 namespace TheKrystalShip.Api.Services.Leaves;
 
@@ -60,86 +59,85 @@ public sealed class ProvisionedWatchdogClient : IWatchdogClient
 
     private IWatchdogClient Target => _provisioned() ? _live : _absent;
 
+    public Task<WatchdogHealth> HealthAsync(CancellationToken cancellationToken = default) =>
+        Target.HealthAsync(cancellationToken);
+
     public Task<bool> IsReadyAsync(CancellationToken cancellationToken = default) =>
         Target.IsReadyAsync(cancellationToken);
 
-    public Task<WatchdogReadyState?> GetReadyAsync(CancellationToken cancellationToken = default) =>
-        Target.GetReadyAsync(cancellationToken);
-
-    public Task<WatchdogActionResult> StartAsync(
-        string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) =>
-        Target.StartAsync(instanceName, origin, cancellationToken);
-
-    public Task<WatchdogActionResult> StopAsync(
-        string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) =>
-        Target.StopAsync(instanceName, origin, cancellationToken);
-
-    public Task<WatchdogActionResult> EnableAsync(string instanceName, CancellationToken cancellationToken = default) =>
-        Target.EnableAsync(instanceName, cancellationToken);
-
-    public Task<WatchdogActionResult> DisableAsync(string instanceName, CancellationToken cancellationToken = default) =>
-        Target.DisableAsync(instanceName, cancellationToken);
-
-    public Task<IReadOnlyList<string>> GetEnabledNamesAsync(CancellationToken cancellationToken = default) =>
-        Target.GetEnabledNamesAsync(cancellationToken);
-
-    public Task<WatchdogActionResult> ForgetAsync(string instanceName, CancellationToken cancellationToken = default) =>
-        Target.ForgetAsync(instanceName, cancellationToken);
-
-    public Task<WatchdogActionResult> SetCpuPriorityAsync(
-        string instanceName, string priority, CancellationToken cancellationToken = default) =>
-        Target.SetCpuPriorityAsync(instanceName, priority, cancellationToken);
-
-    public Task<WatchdogActionResult> RestartAsync(
-        string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) =>
-        Target.RestartAsync(instanceName, origin, cancellationToken);
-
-    public Task<WatchdogActionResult> BeginMaintenanceAsync(
-        string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) =>
-        Target.BeginMaintenanceAsync(instanceName, origin, cancellationToken);
-
-    public Task<WatchdogActionResult> EndMaintenanceAsync(
-        string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) =>
-        Target.EndMaintenanceAsync(instanceName, origin, cancellationToken);
-
-    public Task<WatchdogInstanceState?> GetStatusAsync(string instanceName, CancellationToken cancellationToken = default) =>
-        Target.GetStatusAsync(instanceName, cancellationToken);
+    public Task<WatchdogInstanceState?> StatusAsync(string instance, CancellationToken cancellationToken = default) =>
+        Target.StatusAsync(instance, cancellationToken);
 
     public Task<IReadOnlyList<WatchdogInstanceState>> ListAsync(CancellationToken cancellationToken = default) =>
         Target.ListAsync(cancellationToken);
 
-    public Task<IReadOnlyList<WatchdogRunTimes>> GetRunTimesAsync(CancellationToken cancellationToken = default) =>
-        Target.GetRunTimesAsync(cancellationToken);
+    public Task<IReadOnlyList<WatchdogRunTimes>> RunTimesAsync(CancellationToken cancellationToken = default) =>
+        Target.RunTimesAsync(cancellationToken);
 
-    public IAsyncEnumerable<string> FollowConsoleAsync(string instanceName, CancellationToken cancellationToken = default) =>
-        Target.FollowConsoleAsync(instanceName, cancellationToken);
+    public Task<IReadOnlyList<string>> EnabledAsync(CancellationToken cancellationToken = default) =>
+        Target.EnabledAsync(cancellationToken);
 
-    public Task<IReadOnlyList<string>> GetConsoleTailAsync(
-        string instanceName, int lines, CancellationToken cancellationToken = default) =>
-        Target.GetConsoleTailAsync(instanceName, lines, cancellationToken);
+    public Task<WatchdogVersionInfo> VersionAsync(CancellationToken cancellationToken = default) =>
+        Target.VersionAsync(cancellationToken);
 
-    public Task<IReadOnlyList<WatchdogConsoleRun>> GetConsoleRunsAsync(
-        string instanceName, CancellationToken cancellationToken = default) =>
-        Target.GetConsoleRunsAsync(instanceName, cancellationToken);
+    public Task<WatchdogActionResult> StartAsync(
+        string instance, bool force = false, string? origin = null, CancellationToken cancellationToken = default) =>
+        Target.StartAsync(instance, force, origin, cancellationToken);
 
-    public Task<IReadOnlyList<string>> GetConsoleRunTailAsync(
-        string instanceName, int lines, int run, CancellationToken cancellationToken = default) =>
-        Target.GetConsoleRunTailAsync(instanceName, lines, run, cancellationToken);
+    public Task<WatchdogActionResult> StopAsync(
+        string instance, string? origin = null, CancellationToken cancellationToken = default) =>
+        Target.StopAsync(instance, origin, cancellationToken);
 
-    public Task<WatchdogConsoleWindow> GetConsoleWindowAsync(
-        string instanceName, int lines, int run, long endOffset, CancellationToken cancellationToken = default) =>
-        Target.GetConsoleWindowAsync(instanceName, lines, run, endOffset, cancellationToken);
+    public Task<WatchdogActionResult> RestartAsync(
+        string instance, string? origin = null, CancellationToken cancellationToken = default) =>
+        Target.RestartAsync(instance, origin, cancellationToken);
 
-    public Task<WatchdogConsoleDownload?> OpenConsoleDownloadAsync(
-        string instanceName, int run, CancellationToken cancellationToken = default) =>
-        Target.OpenConsoleDownloadAsync(instanceName, run, cancellationToken);
+    public Task<WatchdogActionResult> EnableAsync(string instance, CancellationToken cancellationToken = default) =>
+        Target.EnableAsync(instance, cancellationToken);
 
-    public Task<IReadOnlyDictionary<string, WatchdogInstancePresence>?> GetPlayerPresenceAsync(
-        CancellationToken cancellationToken = default) =>
-        Target.GetPlayerPresenceAsync(cancellationToken);
+    public Task<WatchdogActionResult> DisableAsync(string instance, CancellationToken cancellationToken = default) =>
+        Target.DisableAsync(instance, cancellationToken);
 
-    public Task<WatchdogUpnpList?> GetUpnpAsync(string instanceName, CancellationToken cancellationToken = default) =>
-        Target.GetUpnpAsync(instanceName, cancellationToken);
+    public Task<WatchdogActionResult> ForgetAsync(string instance, CancellationToken cancellationToken = default) =>
+        Target.ForgetAsync(instance, cancellationToken);
+
+    public Task<WatchdogActionResult> SetCpuPriorityAsync(
+        string instance, string priority, CancellationToken cancellationToken = default) =>
+        Target.SetCpuPriorityAsync(instance, priority, cancellationToken);
+
+    public Task<WatchdogActionResult> BeginMaintenanceAsync(
+        string instance, string? origin = null, CancellationToken cancellationToken = default) =>
+        Target.BeginMaintenanceAsync(instance, origin, cancellationToken);
+
+    public Task<WatchdogActionResult> EndMaintenanceAsync(
+        string instance, string? origin = null, CancellationToken cancellationToken = default) =>
+        Target.EndMaintenanceAsync(instance, origin, cancellationToken);
+
+    public Task<IReadOnlyList<WatchdogConsoleRun>> ConsoleRunsAsync(string instance, CancellationToken cancellationToken = default) =>
+        Target.ConsoleRunsAsync(instance, cancellationToken);
+
+    public Task<ConsoleWindow> ConsoleWindowAsync(
+        string instance, int lines, int run = 0, long endOffset = -1, CancellationToken cancellationToken = default) =>
+        Target.ConsoleWindowAsync(instance, lines, run, endOffset, cancellationToken);
+
+    public Task<IReadOnlyList<string>> ConsoleTailAsync(
+        string instance, int lines, int run = 0, CancellationToken cancellationToken = default) =>
+        Target.ConsoleTailAsync(instance, lines, run, cancellationToken);
+
+    public IAsyncEnumerable<string> FollowConsoleAsync(string instance, CancellationToken cancellationToken = default) =>
+        Target.FollowConsoleAsync(instance, cancellationToken);
+
+    public Task<ConsoleDownload?> OpenConsoleDownloadAsync(string instance, int run = 0, CancellationToken cancellationToken = default) =>
+        Target.OpenConsoleDownloadAsync(instance, run, cancellationToken);
+
+    public Task<IReadOnlyDictionary<string, WatchdogInstancePresence>?> PlayersAsync(CancellationToken cancellationToken = default) =>
+        Target.PlayersAsync(cancellationToken);
+
+    public Task<WatchdogUpnpList?> UpnpAsync(string instance, CancellationToken cancellationToken = default) =>
+        Target.UpnpAsync(instance, cancellationToken);
+
+    public Task<MemoryGateState?> MemoryGateAsync(CancellationToken cancellationToken = default) =>
+        Target.MemoryGateAsync(cancellationToken);
 
     public void Dispose()
     {

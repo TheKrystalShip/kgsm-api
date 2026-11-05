@@ -9,7 +9,7 @@ using TheKrystalShip.Api.Services.Auth;
 using TheKrystalShip.Api.Services.Transfers;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 using TheKrystalShip.KGSM.Dns.Member;
 using TheKrystalShip.KGSM.Dns.Messages;
 

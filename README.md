@@ -6,8 +6,8 @@ The per-host **Control Panel aggregator API** for the KGSM ecosystem. One deploy
 over a path-versioned REST + WebSocket surface at `/api/v1`. Cross-host "fleet" rollup is done
 client-side by the SPA — there is no `/fleet` endpoint.
 
-It is a **leaf-aggregator, not part of the engine**: it reaches the engine only through `kgsm-lib`
-(the single C#↔engine chokepoint), scrapes the monitor's socket, and **never fabricates a metric,
+It is a **leaf-aggregator, not part of the engine**: it reaches the engine only through the engine packages (`TheKrystalShip.KGSM.Engine` for reads, the `kgsm` binary through `EngineCli` for changes),
+scrapes the monitor's socket, and **never fabricates a metric,
 status, or alert** — measured, or explicitly `null`/`unknown`, never invented.
 
 > This is a from-scratch rewrite. An earlier .NET 9 attempt (which fabricated metrics) was scrapped;

@@ -102,7 +102,7 @@ public sealed class RunTimesIndex(
             // Deliberately NOT ListAsync: an instance leaves the daemon's supervised table when it stops,
             // so a list walk reports nothing for exactly the instances a stop time is wanted for. This call
             // unions that table with the durable run ledger.
-            rows = await watchdog.GetRunTimesAsync(timed.Token).ConfigureAwait(false);
+            rows = await watchdog.RunTimesAsync(timed.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {

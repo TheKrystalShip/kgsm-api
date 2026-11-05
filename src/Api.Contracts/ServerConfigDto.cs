@@ -24,7 +24,7 @@ public sealed record ServerConfig(string ServerId, IReadOnlyDictionary<string, s
 
 /// <summary>
 /// The request body for <c>PATCH /servers/{id}/config</c> (Tier-1 ops). Applies one-or-more
-/// <c>key=value</c> assignments to the instance config via kgsm-lib's <c>SetInstanceConfigValue</c>.
+/// <c>key=value</c> assignments to the instance config via the engine layer's <c>SetInstanceConfigValue</c>.
 /// <list type="bullet">
 ///   <item><description><see cref="Values"/> — the keys to set, by the engine's snake_case identifiers
 ///     (the same shape <c>GET /servers/{id}/config</c> returns). At least one entry is required.</description></item>

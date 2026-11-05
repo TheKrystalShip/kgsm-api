@@ -18,7 +18,7 @@ public enum LeafHealthSource
     /// <summary>The monitor's metrics capability (<see cref="LeafHealthMonitor"/> → monitor <c>/health</c>).</summary>
     Metrics,
 
-    /// <summary>The watchdog's readiness (<see cref="LeafHealthMonitor"/> → kgsm-lib <c>IWatchdogClient.IsReadyAsync</c>).</summary>
+    /// <summary>The watchdog's readiness (<see cref="LeafHealthMonitor"/> → the engine layer <c>IWatchdogClient.IsReadyAsync</c>).</summary>
     Watchdog,
 
     /// <summary>The scheduler's status socket (<see cref="LeafHealthMonitor"/> → <see cref="SchedulerClient"/> —

@@ -13,7 +13,7 @@ namespace TheKrystalShip.Api.Services.Leaves;
 /// <para>
 /// Two leaves are deliberately out: <c>api</c> and <c>bot</c>, because this
 /// API holds no client to them at all — it is itself, and the bot is a parallel Discord surface onto
-/// kgsm-lib. Both report a <c>null</c> link, which the board renders as "not applicable" rather than as
+/// the engine layer. Both report a <c>null</c> link, which the board renders as "not applicable" rather than as
 /// "disconnected".
 /// </para>
 /// <para>

@@ -1,11 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Services.Leaves;
-using TheKrystalShip.KGSM.Core.Interfaces;
 using Snap = TheKrystalShip.KGSM.Monitor.Contracts;
 // The sibling namespace TheKrystalShip.Api.Services.Library (the game catalog) shadows the type name,
 // so the engine model is aliased. A placement root and the blueprint catalog share a word and nothing else.
-using KgsmLibrary = TheKrystalShip.KGSM.Core.Models.Library;
+using KgsmLibrary = TheKrystalShip.KGSM.Api.Engine.Library;
 // Disambiguate from Microsoft.Extensions.Hosting.Host (pulled in by ImplicitUsings).
 using Host = TheKrystalShip.Api.Contracts.Host;
 
@@ -31,7 +30,7 @@ public sealed class HostAggregator(
 {
     // The node-capacity policy is config the operator TUNES, so it is
     // re-read on a short interval rather than pinned for the process lifetime: a changed floor should
-    // reach the panel while the person who changed it is still looking. One kgsm invocation a minute at
+    // reach the panel while the person who changed it is still looking. One watchdog request a minute at
     // most, and only while somebody is reading /hosts. The same TTL the watchdog uses for these keys.
     private static readonly TimeSpan MemoryGateTtl = TimeSpan.FromMinutes(1);
     private MemoryGatePolicy? _memoryGate;
@@ -48,22 +47,14 @@ public sealed class HostAggregator(
             try
             {
                 using IServiceScope scope = scopeFactory.CreateScope();
-                if (scope.ServiceProvider.GetService<IConfigService>() is IConfigService config)
+                if (scope.ServiceProvider.GetService<IWatchdogClient>() is IWatchdogClient watchdog &&
+                    watchdog.MemoryGateAsync().GetAwaiter().GetResult() is { HeadroomMb: >= 0 } gate)
                 {
-                    string? rawEnabled = config.Get("enable_memory_gate");
-                    string? rawHeadroom = config.Get("memory_gate_headroom_mb");
-
-                    // Both keys absent means a host whose config predates the gate. The engine still gates
-                    // there, on its own coded defaults — but this API does not know them, and publishing a
-                    // guessed floor would have the panel warn against a number nobody configured. Null is
-                    // the honest answer: the client warns about nothing and the engine still decides.
-                    if (!string.IsNullOrWhiteSpace(rawEnabled) || !string.IsNullOrWhiteSpace(rawHeadroom))
-                    {
-                        bool enabled = !string.Equals(rawEnabled?.Trim(), "false", StringComparison.OrdinalIgnoreCase);
-                        policy = int.TryParse(rawHeadroom?.Trim(), out int mb) && mb >= 0
-                            ? new MemoryGatePolicy(enabled, mb)
-                            : null;
-                    }
+                    // The gate is the watchdog's own setting. A watchdog that does not report it (down, or a
+                    // build without the route) is an unknown policy: this API does not know its defaults,
+                    // and publishing a guessed floor would have the panel warn against a number nobody
+                    // configured.
+                    policy = new MemoryGatePolicy(gate.Enabled, gate.HeadroomMb);
                 }
             }
             catch
@@ -101,7 +92,7 @@ public sealed class HostAggregator(
             if (scope.ServiceProvider.GetService<ILibraryService>() is not ILibraryService libraries)
                 return null;
 
-            // kgsm-lib's services are synchronous process invocations; off the request thread, like every
+            // the engine layer's services are synchronous process invocations; off the request thread, like every
             // other call site that reaches the engine from an async path.
             return await Task.Run(libraries.List).ConfigureAwait(false);
         }

@@ -155,10 +155,10 @@ public sealed class AlertActionTests
         new() { Status = false, Version = version };
 
     private static WatchdogInstanceState Crashing(string name) =>
-        new() { Name = name, Desired = "running", Phase = "restart-pending", Restarts = 1, Reason = "" };
+        WatchdogState.Of(name, "running", "restart-pending", restarts: 1, reason: "");
 
     private static WatchdogInstanceState Failed(string name) =>
-        new() { Name = name, Desired = "running", Phase = "failed", Restarts = 5, Reason = "" };
+        WatchdogState.Of(name, "running", "failed", restarts: 5, reason: "");
 
     private static AlertEngine Engine()
     {

@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
+    <!-- The libc lstat import (Engine/Files/LibC.cs) is source-generated and emits unsafe marshalling stubs. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -113,39 +115,18 @@
          brings is a build the advisory GHSA-2m69-gcr7-jv3q does not cover. -->
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
 
-    <!-- The single C#<->engine chokepoint: instances, run-state, the watchdog client
-         (IWatchdogClient, M1 capability probe), the kgsm event stream's Origin field + the
-         lifecycle (actor, origin) provenance params the command path stamps (1.8.0, M5), and
-         — from M6 — the typed firewall control client (IFirewallService, 1.11.0), the firewall
-         port events (InstancePortsOpened/ClosedData, 1.12.0) and the watchdog crash events
-         (InstanceCrashed/FailedData, 1.9.0) the audit consumer + alert/ports features consume.
-         1.14.0 (M6·b follow-up) adds the firewall ENFORCEMENT axis: FirewallListResult.Enforcement
-         (FirewallEnforcement) + the AppliedInactive outcome, so an inactive firewall reads as
-         reachable (all open), never "closed" — via Firewall.Contracts 1.1.0 (brought transitively).
-         Verified clean over the 1.9->1.14 breaks (no Instance.Ports / ConfigurationInfo.Ports /
-         IFileService usage here). 1.17.0 (M8·a) makes Blueprint.Ports the canonical structured
-         List<PortMapping> (kgsm now emits [{start,end,protocol}] on the blueprints JSON surface), so
-         the library catalog projects it directly — no port-string parsing anywhere. 1.23.0 adds
-         BlueprintMetadata.RawgSlug (the RAWG cover/metadata lookup hint kgsm curates on a blueprint),
-         which the library catalog's RAWG hydration (cover/hero/description/genres/tags) keys off. Never
-         shell kgsm.sh / open the firewall socket directly. 1.24.0 adds the instance_input_sent
-         event (InstanceInputSentData: InstanceName + verbatim Command) the audit consumer maps to
-         console.input, and the (actor, origin) provenance params on IInstanceService.SendInput so the
-         console-input command path stamps who/through-what onto that echoed event (no direct write).
-         1.25.0 fixes a pre-existing ProcessRunner bug where args with spaces (a multi-word console
-         command) were mangled by a space-joined Arguments string — now ArgumentList (verbatim argv).
-         1.26.0 adds IInstanceService.GetAllOrNull() — the roster read that returns null on a FAILED
-         engine read (vs an empty dict for a genuine zero roster), so GET /servers can 503-keep-stale
-         and the DomainPump can skip a tick instead of fabricating "zero servers" / tombstoning every
-         instance on a transient kgsm read hiccup (the vanishing-list fix). 1.29.0 (player-presence
-         generalization) extends InstancePlayerJoinedData with
-         PlayerAddr + SessionKey, and InstancePlayerLeftData with the same two plus Reason — the
-         consumer vocabulary for the watchdog's generalized native log-scraping session map (real
-         ip:port / opaque session correlation token / disconnect reason). Consumed here by the new
-         roster projection (Services/Players/PlayerRosterService.cs) + the audit meta extension
-         (AuditMapping.PlayerMeta). -->
-    <PackageReference Include="TheKrystalShip.KGSM.Lib" Version="9.5.0-dev.6" />
-    <PackageReference Include="TheKrystalShip.KGSM.Journal" Version="2.5.0-dev.3" />
+    <!-- The engine: in-process reads (EngineReader), the shapes the binary emits and the typed invocation
+         of the binary for every write (EngineCli). Nothing else reaches the engine. -->
+    <PackageReference Include="TheKrystalShip.KGSM.Engine" Version="4.0.0-dev.9" />
+
+    <!-- The event journal: the reader, the federation, the cursors, the envelope and the event vocabulary. -->
+    <PackageReference Include="TheKrystalShip.KGSM.Journal" Version="2.6.0-dev.1" />
+
+    <!-- The watchdog's control surface: wire types and the typed client. -->
+    <PackageReference Include="TheKrystalShip.KGSM.Watchdog.Client" Version="1.0.0-dev.2" />
+
+    <!-- The host-firewall authority's contract and typed client. -->
+    <PackageReference Include="TheKrystalShip.KGSM.Firewall.Contracts" Version="1.5.0-dev.1" />
 
     <!-- Admits a person on the access token of the OpenID Connect provider named by Sessions__Issuer: the
          token is checked against the provider's published keys, and what the person may do is the

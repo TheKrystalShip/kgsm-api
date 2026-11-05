@@ -24,7 +24,7 @@ namespace TheKrystalShip.Api.Services.Audit;
 /// anybody) is exactly what separating the two allows.
 /// </para>
 /// <para>
-/// A field's classification is the same on every event that carries it — kgsm-lib has a test to that
+/// A field's classification is the same on every event that carries it — the engine layer has a test to that
 /// effect — so a lookup by name is sound, and it is what lets this work on a shaped record that no
 /// longer remembers which engine event produced it.
 /// </para>

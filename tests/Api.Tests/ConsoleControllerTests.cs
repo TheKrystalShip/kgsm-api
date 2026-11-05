@@ -94,7 +94,7 @@ public sealed class ConsoleControllerTests(AuthTestFactory factory) : IClassFixt
     [Fact]
     public async Task Viewer_WatchdogDown_DegradesToEmptyLines_NotA500()
     {
-        // Provisioned but unreachable: GetConsoleTailAsync throws (transport) → controller degrades to empty.
+        // Provisioned but unreachable: ConsoleTailAsync throws (transport) → controller degrades to empty.
         var wd = new FakeTailWatchdog(throws: true);
         HttpResponseMessage resp = await ClientWithWatchdog(wd, Persona.Reader).GetAsync("/api/v1/servers/mc/console?tail=50");
 
@@ -216,29 +216,29 @@ public sealed class ConsoleControllerTests(AuthTestFactory factory) : IClassFixt
         public long LastEndOffset { get; private set; } = long.MinValue;
         public int LastRun { get; private set; } = -1;
 
-        public Task<WatchdogConsoleWindow> GetConsoleWindowAsync(string instanceName, int lines, int run, long endOffset, CancellationToken cancellationToken = default)
+        public Task<ConsoleWindow> ConsoleWindowAsync(string instanceName, int lines, int run, long endOffset, CancellationToken cancellationToken = default)
         {
             LastInstance = instanceName;
             LastLines = lines;
             LastEndOffset = endOffset;
             LastRun = run;
             if (throws) throw new HttpRequestException("watchdog unreachable (test)");
-            return Task.FromResult(new WatchdogConsoleWindow(_lines, start, start + 100));
+            return Task.FromResult(new ConsoleWindow(_lines, start, start + 100));
         }
 
-        public async Task<IReadOnlyList<string>> GetConsoleTailAsync(string instanceName, int lines, CancellationToken cancellationToken = default) =>
-            (await GetConsoleWindowAsync(instanceName, lines, 0, -1, cancellationToken)).Lines;
+        public async Task<IReadOnlyList<string>> ConsoleTailAsync(string instanceName, int lines, CancellationToken cancellationToken = default) =>
+            (await ConsoleWindowAsync(instanceName, lines, 0, -1, cancellationToken)).Lines;
 
-        public Task<WatchdogConsoleDownload?> OpenConsoleDownloadAsync(string instanceName, int run, CancellationToken cancellationToken = default)
+        public Task<ConsoleDownload?> OpenConsoleDownloadAsync(string instanceName, int run, CancellationToken cancellationToken = default)
         {
             LastInstance = instanceName;
             LastRun = run;
             if (throws) throw new HttpRequestException("watchdog unreachable (test)");
-            if (download is null) return Task.FromResult<WatchdogConsoleDownload?>(null);
+            if (download is null) return Task.FromResult<ConsoleDownload?>(null);
 
             byte[] bytes = System.Text.Encoding.UTF8.GetBytes(download);
-            return Task.FromResult<WatchdogConsoleDownload?>(
-                new WatchdogConsoleDownload(new MemoryStream(bytes), bytes.Length, new NoopDisposable()));
+            return Task.FromResult<ConsoleDownload?>(
+                new ConsoleDownload(new MemoryStream(bytes), bytes.Length, new NoopDisposable()));
         }
 
         private sealed class NoopDisposable : IDisposable
@@ -248,26 +248,29 @@ public sealed class ConsoleControllerTests(AuthTestFactory factory) : IClassFixt
 
         // Unused by the scrollback controller — satisfy the interface.
         public IAsyncEnumerable<string> FollowConsoleAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<WatchdogConsoleRun>> GetConsoleRunsAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<string>> GetConsoleRunTailAsync(string instanceName, int run, int lines, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<WatchdogConsoleRun>> ConsoleRunsAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<string>> ConsoleTailAsync(string instanceName, int run, int lines, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<bool> IsReadyAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
         public Task<WatchdogReadyState?> GetReadyAsync(CancellationToken cancellationToken = default) => Task.FromResult<WatchdogReadyState?>(null);
-        public Task<WatchdogActionResult> StartAsync(string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<WatchdogActionResult> StopAsync(string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<WatchdogActionResult> BeginMaintenanceAsync(string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<WatchdogActionResult> EndMaintenanceAsync(string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<WatchdogActionResult> RestartAsync(string instanceName, string origin = "scheduler", CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogActionResult> StartAsync(string instance, bool force = false, string? origin = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogHealth> HealthAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogVersionInfo> VersionAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<MemoryGateState?> MemoryGateAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogActionResult> StopAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogActionResult> BeginMaintenanceAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogActionResult> EndMaintenanceAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogActionResult> RestartAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<WatchdogActionResult> EnableAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<WatchdogActionResult> DisableAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<WatchdogActionResult> ForgetAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<WatchdogActionResult> SetCpuPriorityAsync(string instanceName, string priority, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<string>> GetEnabledNamesAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
-        public Task<WatchdogInstanceState?> GetStatusAsync(string instanceName, CancellationToken cancellationToken = default) => Task.FromResult<WatchdogInstanceState?>(null);
+        public Task<IReadOnlyList<string>> EnabledAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
+        public Task<WatchdogInstanceState?> StatusAsync(string instanceName, CancellationToken cancellationToken = default) => Task.FromResult<WatchdogInstanceState?>(null);
         public Task<IReadOnlyList<WatchdogInstanceState>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<WatchdogInstanceState>>(Array.Empty<WatchdogInstanceState>());
-        public Task<IReadOnlyList<WatchdogRunTimes>> GetRunTimesAsync(CancellationToken cancellationToken = default) =>
+        public Task<IReadOnlyList<WatchdogRunTimes>> RunTimesAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<WatchdogRunTimes>>(Array.Empty<WatchdogRunTimes>());
-        public Task<IReadOnlyDictionary<string, WatchdogInstancePresence>?> GetPlayerPresenceAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyDictionary<string, WatchdogInstancePresence>?>(null);
-        public Task<WatchdogUpnpList?> GetUpnpAsync(string instanceName, CancellationToken cancellationToken = default) => Task.FromResult<WatchdogUpnpList?>(null);
+        public Task<IReadOnlyDictionary<string, WatchdogInstancePresence>?> PlayersAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyDictionary<string, WatchdogInstancePresence>?>(null);
+        public Task<WatchdogUpnpList?> UpnpAsync(string instanceName, CancellationToken cancellationToken = default) => Task.FromResult<WatchdogUpnpList?>(null);
         public void Dispose() { }
     }
 }

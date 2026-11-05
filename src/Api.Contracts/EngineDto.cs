@@ -5,7 +5,7 @@ namespace TheKrystalShip.Api.Contracts;
 /// <summary>
 /// The kgsm engine's identity card — <c>GET /hosts/{id}/engine</c>, the Overview of the engine's
 /// pseudo-leaf page. Everything here is read from the engine itself (<c>kgsm --version</c> /
-/// <c>kgsm --paths --json</c> through kgsm-lib) except <see cref="Path"/>, which is this API's own
+/// <c>kgsm --paths --json</c> through the engine layer) except <see cref="Path"/>, which is this API's own
 /// configuration — the entrypoint it invokes. An engine that cannot answer is a <c>503</c> from the
 /// endpoint, never a row of nulls: there is no partial identity worth serving.
 /// </summary>

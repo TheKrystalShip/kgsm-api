@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using TheKrystalShip.Api.Services.Backups;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 namespace TheKrystalShip.Api.Tests;
 
@@ -20,7 +20,7 @@ namespace TheKrystalShip.Api.Tests;
 /// <remarks>
 /// The ticket is the authorisation for bytes leaving the host, so what is asserted here is mostly what
 /// must NOT work: an absent ticket, a ticket for a different backup, an expired one, and a reader holding
-/// a valid bearer. The engine seam is faked (<see cref="FakeBackups"/>) — the jail itself is kgsm-lib's
+/// a valid bearer. The engine seam is faked (<see cref="FakeBackups"/>) — the jail itself is the engine layer's
 /// and is proven in <c>InstanceBackupsTests</c> against a real temp-dir jail.
 /// </remarks>
 public sealed class BackupDownloadTests

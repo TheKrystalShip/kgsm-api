@@ -82,7 +82,7 @@ public sealed class SchedulerClient
     /// Asks the scheduler for its status snapshot — or <c>null</c> when the socket is unreachable, slow,
     /// or the answer is empty/malformed (honest unknown, never fabricated).
     /// </summary>
-    public async Task<SchedulerStatusResponse?> GetStatusAsync(CancellationToken ct = default)
+    public async Task<SchedulerStatusResponse?> StatusAsync(CancellationToken ct = default)
     {
         if (!IsWired)
             return null;
@@ -119,7 +119,7 @@ public sealed class SchedulerClient
     /// <summary>Liveness probe for the §4·b scheduler capability: can connect + parse a snapshot ⇒ healthy.
     /// Returns <c>false</c> on any failure — never throws.</summary>
     public async Task<bool> CheckHealthAsync(CancellationToken ct = default) =>
-        await GetStatusAsync(ct).ConfigureAwait(false) is not null;
+        await StatusAsync(ct).ConfigureAwait(false) is not null;
 
     /// <summary>Whether this host is wired to a scheduler at all.</summary>
     private bool IsWired => !string.IsNullOrWhiteSpace(_socketPath);

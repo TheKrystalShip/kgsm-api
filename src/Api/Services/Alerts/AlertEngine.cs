@@ -19,7 +19,7 @@ namespace TheKrystalShip.Api.Services.Alerts;
 /// </summary>
 /// <remarks>
 /// <para><b>Crash source only (M6·a).</b> The only producer wired today is the watchdog's supervision
-/// state, polled via kgsm-lib's <see cref="IWatchdogClient"/> (the C#↔engine chokepoint — never a raw
+/// state, polled via the engine layer's <see cref="IWatchdogClient"/> (the C#↔engine chokepoint — never a raw
 /// socket). A <c>Desired="running"</c> instance whose <c>Phase</c> is <c>restart-pending</c> is a firing
 /// <c>warn</c> crash; <c>Phase="failed"</c> (the supervisor exhausted its retries and gave up) is an
 /// <c>escalated</c> <c>danger</c> that never auto-resolves. <c>Phase="maintenance"</c> is neither: the

@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 using TheKrystalShip.KGSM.Cluster.Messaging;
 using TheKrystalShip.Api.Services.Transfers;
 using TheKrystalShip.Testing;
@@ -74,7 +74,7 @@ public sealed class NodeRouter : HttpMessageHandler
 /// parts as deterministic bytes, and the import's staging. Switch-on-input: each knob is set before the
 /// test acts, and every call it receives is counted.
 /// </summary>
-public sealed class FakeTransferEngine : IInstanceService
+public sealed class FakeTransferEngine : IInstanceService, ITransferEngine
 {
     public const string EngineVersion = "3.18.0-rc34";
 
@@ -226,27 +226,27 @@ public sealed class FakeTransferEngine : IInstanceService
     }
 
     public TransferOutcome<List<StagedImport>> ImportList() =>
-        new(new KgsmResult(0), [.. _staged.Select(s => new StagedImport { ImportId = s.Key, Instance = s.Value, Library = "default", Blueprint = "terraria" })]);
+        new(new KgsmResult(0), [.. _staged.Select(s => new StagedImport { ImportId = s.Key, Instance = s.Value, Library = "default", Blueprint = "terraria", Began = DateTimeOffset.UnixEpoch })]);
 
     /// <summary>The hex SHA-256 of a part as the fake engine writes it.</summary>
     public string PartHash(string partId) => Convert.ToHexString(SHA256.HashData(_parts[partId])).ToLowerInvariant();
 
     private TransferManifest Manifest(string id) => new()
     {
-        Format = 1,
+        SchemaVersion = 1,
         EngineVersion = EngineVersion,
         Instance = new TransferInstance
         {
-            Id = id, Blueprint = "terraria", Runtime = "native", DisplayName = "Survival", Autostart = true,
-            HasRun = true, Library = "default", WorkingDir = "/opt/instances/terraria/" + id,
-            Ports = [new TransferPort { Start = 7777, End = 7777, Protocol = "tcp" }],
+            Id = id, Blueprint = "terraria", Runtime = TheKrystalShip.KGSM.Engine.Contracts.Blueprints.BlueprintRuntime.Native,
+            DisplayName = "Survival", Autostart = true, HasRun = true, Library = "default",
+            Ports = [new TheKrystalShip.KGSM.Engine.Contracts.Network.PortRange { Start = 7777, End = 7777, Protocol = TheKrystalShip.KGSM.Engine.Contracts.Network.PortProtocol.Tcp }],
         },
         Blueprint = new TransferBlueprint { Name = "terraria", Custom = false, Sha256 = "abc" },
         Requirements = ["steamcmd"],
         Parts =
         [
-            new TransferPart { Id = "tree", Bytes = _parts["tree"].Length, Files = 12 },
-            new TransferPart { Id = "image-1", Bytes = _parts["image-1"].Length, Ref = "x/y:1", ImageId = "sha256:1" },
+            new TransferPart { Id = "tree", Kind = TransferPartKind.Tree, Bytes = _parts["tree"].Length, Files = 12 },
+            new TransferPart { Id = "image-1", Kind = TransferPartKind.Image, Bytes = _parts["image-1"].Length, Ref = "x/y:1", ImageId = "sha256:1" },
         ],
     };
 
@@ -373,6 +373,8 @@ public sealed class TransferPair : IAsyncDisposable
             {
                 services.RemoveAll<IInstanceService>();
                 services.AddSingleton<IInstanceService>(engine);
+                services.RemoveAll<ITransferEngine>();
+                services.AddSingleton<ITransferEngine>(engine);
                 services.RemoveAll<TransferClock>();
                 services.AddSingleton(new TransferClock(time));
                 services.AddHttpClient(TransferPeerClient.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => Router);

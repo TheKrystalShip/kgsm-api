@@ -3,7 +3,7 @@ using TheKrystalShip.Api.Services.Aggregation;
 using TheKrystalShip.Api.Services.Leaves;
 using TheKrystalShip.Api.Services.Scheduling;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 namespace TheKrystalShip.Api.Tests;
 
@@ -121,7 +121,7 @@ public sealed class MaintenanceWindowProjectionTests
 
     private static string? Refusal(string expression) =>
         MaintenanceWindows.Refusal(
-            TheKrystalShip.KGSM.Core.Scheduling.MaintenanceWindowParser.ParseWindow(expression),
+            TheKrystalShip.KGSM.Engine.Contracts.Scheduling.MaintenanceWindowParser.ParseWindow(expression),
             isContainer: true);
 
     private static SchedulerInstanceStatus Leaf(params SchedulerWindowStatus[] windows) =>

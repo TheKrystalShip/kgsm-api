@@ -11,7 +11,7 @@ namespace TheKrystalShip.Api.Services.Audit;
 /// <summary>
 /// The read side of the audit log — a ts-DESC merge of two disjoint sources: the local EF table
 /// (API-only rows — auth/session/leaf/files/console-audit, plus whatever pre-cutover engine rows are
-/// frozen there) and the engine's own event journal, read through kgsm-lib's
+/// frozen there) and the engine's own event journal, read through the engine layer's
 /// <see cref="IEventJournalHistory"/> and shaped at read time via <see cref="EngineEventShaping"/>.
 /// Pure query logic over an <see cref="AppDbContext"/> + the journal reader, so it is unit-testable
 /// against a real SQLite and a fake reader with no live kgsm.
@@ -340,7 +340,7 @@ public static class AuditQueries
     /// construction rather than by caller discipline.
     /// </summary>
     /// <summary>
-    /// kgsm-lib's per-journal coverage, in this API's wire shape.
+    /// the engine layer's per-journal coverage, in this API's wire shape.
     /// </summary>
     /// <remarks>
     /// A straight rename across a seam rather than a reinterpretation: the library reports what each

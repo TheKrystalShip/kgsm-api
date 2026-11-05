@@ -4,7 +4,7 @@ namespace TheKrystalShip.Api.Contracts;
 /// One aggregated host-log line (reference/node-api.md logs, <c>GET /hosts/{id}/logs</c>) — a single entry
 /// read from the host's <b>systemd journal</b> and tagged with the leaf it came from. The whole feature
 /// is host-OS introspection (journald is the system's own merged log bus), NOT engine domain data, so it
-/// is sourced by the api directly — never through kgsm-lib (the C#↔engine chokepoint is for kgsm/watchdog
+/// is sourced by the api directly — never through the engine layer (the C#↔engine chokepoint is for kgsm/watchdog
 /// domain reads, not the host journal). Logs are NEVER fabricated: a line is exactly what journald stored.
 /// </summary>
 /// <param name="Id">The opaque journald <c>__CURSOR</c> of this entry — also the keyset pagination cursor

@@ -8,7 +8,7 @@ using TheKrystalShip.Api.Services.Leaves;
 using TheKrystalShip.Api.Services.Players;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 using TheKrystalShip.Notifications;
 
 using ActionIds = TheKrystalShip.Api.Services.Auth.ActionIds;

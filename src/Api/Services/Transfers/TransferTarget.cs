@@ -209,7 +209,7 @@ public sealed class TransferTarget(
         try
         {
             using IServiceScope scope = scopeFactory.CreateScope();
-            IInstanceService engine = Engine(scope)
+            ITransferEngine engine = Engine(scope)
                 ?? throw new TransferFailed("unavailable", "the kgsm engine is not provisioned on this host");
 
             // Preflight: the target's own answer, before the source is asked to hold anything.
@@ -282,7 +282,7 @@ public sealed class TransferTarget(
         }
     }
 
-    private async Task PullPartAsync(IInstanceService engine, Run run, TransferPart part, CancellationToken ct)
+    private async Task PullPartAsync(ITransferEngine engine, Run run, TransferPart part, CancellationToken ct)
     {
         string detail = "";
         for (int attempt = 1; attempt <= MaxPartAttempts; attempt++)
@@ -325,7 +325,7 @@ public sealed class TransferTarget(
 
             if (!result.IsSuccess)
             {
-                if (result.ExitCode != TransferExitCodes.TransferIntegrity)
+                if (result.ExitCode != TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.TransferIntegrity)
                     throw new TransferFailed(FinishCode(result.ExitCode), result.Stderr);
                 detail = result.Stderr;
                 continue;
@@ -399,7 +399,7 @@ public sealed class TransferTarget(
     public async Task RecoverAsync(CancellationToken ct)
     {
         using IServiceScope scope = scopeFactory.CreateScope();
-        IInstanceService? engine = Engine(scope);
+        ITransferEngine? engine = Engine(scope);
         IReadOnlyList<TransferEntity> records = await store.ListAsync(TransferRole.Target, ct).ConfigureAwait(false);
 
         List<StagedImport>? staged = null;
@@ -579,11 +579,11 @@ public sealed class TransferTarget(
 
     private static string FinishCode(int exitCode) => exitCode switch
     {
-        TransferExitCodes.TransferIntegrity or TransferExitCodes.ImportNotFound => TransferRefusalCodes.IntegrityFailed,
-        TransferExitCodes.PortConflict => TransferRefusalCodes.PortConflict,
-        TransferExitCodes.RequirementMissing => TransferRefusalCodes.RequirementMissing,
-        TransferExitCodes.EngineVersionMismatch => TransferRefusalCodes.EngineVersionMismatch,
-        TransferExitCodes.InstanceLocked => TransferRefusalCodes.InstanceLocked,
+        TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.TransferIntegrity or TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.TransferImportNotFound => TransferRefusalCodes.IntegrityFailed,
+        TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.TransferPortConflict => TransferRefusalCodes.PortConflict,
+        TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.TransferRequirementMissing => TransferRefusalCodes.RequirementMissing,
+        TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.TransferVersionMismatch => TransferRefusalCodes.EngineVersionMismatch,
+        TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.TransferLocked => TransferRefusalCodes.InstanceLocked,
         EngineExit.InsufficientDisk => TransferRefusalCodes.InsufficientDisk,
         _ => TransferRefusalCodes.StartFailed,
     };
@@ -598,6 +598,6 @@ public sealed class TransferTarget(
     // source member's id, so `7dtd` from `walter` arrives as `7dtd-walter`.
     private static string Suffix(string sourceMemberId) => sourceMemberId;
 
-    private static IInstanceService? Engine(IServiceScope scope) =>
-        scope.ServiceProvider.GetService<IInstanceService>();
+    private static ITransferEngine? Engine(IServiceScope scope) =>
+        scope.ServiceProvider.GetService<ITransferEngine>();
 }

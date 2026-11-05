@@ -68,7 +68,7 @@ public readonly record struct LeafRelayResponse(bool Reached, int StatusCode, st
 /// The kgsm-monitor leaf client: scrapes <c>GET /metrics</c> over the monitor's unix-domain
 /// socket and serves a <strong>cached-latest</strong> <see cref="Snapshot"/>. The HTTP-over-unix
 /// transport reuses the same <see cref="SocketsHttpHandler.ConnectCallback"/> pattern as
-/// kgsm-lib's watchdog client; the snapshot is deserialized with the monitor's own shared
+/// the engine layer's watchdog client; the snapshot is deserialized with the monitor's own shared
 /// <see cref="MonitorJsonContext"/>, so producer and consumer share one build-time contract. It is
 /// also the read seam for the monitor's metrics-history endpoint (<see cref="IMonitorHistoryClient"/>),
 /// which the API relays verbatim.

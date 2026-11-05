@@ -12,7 +12,7 @@ namespace TheKrystalShip.Api.Controllers;
 /// diagnostics"). Funnels the host's leaf-service logs (monitor, watchdog, kgsm-firewall, +the
 /// api &amp; bot) out of the <b>systemd journal</b> into one source-tagged, cursor-paginated stream. This is
 /// host-OS introspection (journald is the system's own merged log bus), sourced by the api directly via
-/// <see cref="JournalReader"/> — NOT through kgsm-lib (that chokepoint is for engine domain data; the host
+/// <see cref="JournalReader"/> — NOT through the engine layer (that chokepoint is for engine domain data; the host
 /// journal is not engine data). New lines also arrive live on the <c>hosts/{id}/logs</c> WS topic; this
 /// endpoint is the hydrate/backfill source (the patch-only realtime rule).
 /// <para>

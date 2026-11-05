@@ -156,7 +156,7 @@ public sealed record MaintenancePreviewRequest(
 /// </summary>
 /// <remarks>
 /// The fires are computed with the same clock the scheduler fires on, which is the whole reason the parser
-/// and the arithmetic live in kgsm-lib rather than in either process — a preview and a daemon that
+/// and the arithmetic live in the engine layer rather than in either process — a preview and a daemon that
 /// disagreed across a daylight-saving boundary would each be telling the truth about different code.
 /// </remarks>
 /// <param name="Id">The window's identity — its schedule expression in canonical form.</param>

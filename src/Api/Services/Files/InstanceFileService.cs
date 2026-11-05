@@ -5,7 +5,7 @@ using TheKrystalShip.KGSM.Core.Models;
 namespace TheKrystalShip.Api.Services.Files;
 
 /// <summary>The outcome of a jailed file operation — a closed set the controller maps to HTTP codes.
-/// Mirrors kgsm-lib's <see cref="FileOpOutcome"/> (the underlying jail authority), collapsed to what
+/// Mirrors the engine layer's <see cref="FileOpOutcome"/> (the underlying jail authority), collapsed to what
 /// this surface's three endpoints actually distinguish.</summary>
 public enum FileOp
 {
@@ -26,8 +26,8 @@ public enum FileOp
     TooLarge,
     /// <summary>Save: the caller's <c>etag</c> no longer matches the file on disk (it changed since read).</summary>
     EtagMismatch,
-    /// <summary>The instance is unknown to kgsm-lib, or its working dir could not be resolved
-    /// (kgsm-lib <see cref="FileOpOutcome.InstanceUnavailable"/>) — surfaced the same way as the
+    /// <summary>The instance is unknown to the engine layer, or its working dir could not be resolved
+    /// (the engine layer <see cref="FileOpOutcome.InstanceUnavailable"/>) — surfaced the same way as the
     /// controller's own engine-unprovisioned pre-check: <c>503</c>.</summary>
     Unavailable,
 }
@@ -43,7 +43,7 @@ public static class EntryKind
 }
 
 /// <summary>One listed entry — measured facts only (size/mtime <c>null</c> when genuinely unknowable),
-/// plus the kgsm-api-owned <c>Editable</c>/<c>Reason</c> presentation hint (kgsm-lib's <c>FileEntry</c>
+/// plus the kgsm-api-owned <c>Editable</c>/<c>Reason</c> presentation hint (the engine layer's <c>FileEntry</c>
 /// carries only <c>Kind</c>/<c>SizeBytes</c>/<c>Mtime</c> — editability is a browser-surface concern).</summary>
 public sealed record FsEntry(
     string Name, string Kind, long? SizeBytes, DateTimeOffset? Mtime, bool? Editable, string? Reason);
@@ -81,11 +81,11 @@ public sealed record SearchResults(
     FileOp Status, string Path, bool Truncated, bool Incomplete, IReadOnlyList<SearchLine> Hits);
 
 /// <summary>The jailed, content-level file I/O for an installed instance (Tier 3 #12 — the file browser).
-/// A thin HTTP/status-mapping wrapper: all jail resolution and byte I/O live in kgsm-lib's
+/// A thin HTTP/status-mapping wrapper: all jail resolution and byte I/O live in the engine layer's
 /// <see cref="IInstanceFiles"/> (the single filesystem authority shared with the
-/// assistant). This class only translates kgsm-lib's
+/// assistant). This class only translates the engine layer's
 /// <see cref="FileOpOutcome"/> into the <see cref="FileOp"/> the controller switches on, and adapts
-/// kgsm-lib's <see cref="FileEntry"/>/<see cref="FileContent"/>/<see cref="FileStat"/> into the
+/// the engine layer's <see cref="FileEntry"/>/<see cref="FileContent"/>/<see cref="FileStat"/> into the
 /// kgsm-api-owned presentation shapes (<see cref="FsEntry"/> etc.).</summary>
 public interface IInstanceFileService
 {
@@ -128,7 +128,7 @@ public interface IInstanceFileService
 }
 
 /// <summary>The default <see cref="IInstanceFileService"/> — see the interface doc for the delegation
-/// model. Depends on kgsm-lib's transient <see cref="IInstanceFiles"/>, so this is registered transient
+/// model. Depends on the engine layer's transient <see cref="IInstanceFiles"/>, so this is registered transient
 /// too (no captive-dependency singleton). Every call is made for a caller the file routes checked for
 /// the read or the write.</summary>
 [PerformedFor(ActionIds.ServerFilesRead)]
@@ -231,7 +231,7 @@ public sealed class InstanceFileService(IInstanceFiles files) : IInstanceFileSer
         };
     }
 
-    // ---- kgsm-lib DTO → kgsm-api presentation DTO --------------------------------------------------
+    // ---- the engine layer DTO → kgsm-api presentation DTO --------------------------------------------------
 
     /// <summary>A <see cref="FileKind.File"/> entry is provisionally editable (the content GET is
     /// authoritative for binary/too-large); a symlink is listed but out-of-scope (never resolved for
@@ -254,7 +254,7 @@ public sealed class InstanceFileService(IInstanceFiles files) : IInstanceFileSer
         _ => new FsEntry(e.Name, EntryKind.File, e.SizeBytes, e.Mtime, true, null), // FileKind.File
     };
 
-    /// <summary>The relative path echoed back on the DTOs — kgsm-lib doesn't return the resolved
+    /// <summary>The relative path echoed back on the DTOs — the engine layer doesn't return the resolved
     /// canonical form, so this is just the caller's own input, slash-normalized and trimmed.</summary>
     private static string NormalizeDisplayPath(string? relativePath) =>
         (relativePath ?? "").Trim().Replace('\\', '/').Trim('/');

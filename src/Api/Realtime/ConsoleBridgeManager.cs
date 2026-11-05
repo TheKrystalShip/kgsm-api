@@ -10,7 +10,7 @@ namespace TheKrystalShip.Api.Realtime;
 /// console topic has subscribers, opens <strong>exactly one</strong> shared watchdog tail-bridge per native
 /// instance and fans every appended line out to all of that topic's subscribers as a <c>console.line</c>
 /// message. When the last subscriber leaves (or the instance vanishes, or on shutdown) it cancels that
-/// bridge's token — which is the only thing that ends kgsm-lib's unbounded <see cref="IWatchdogClient.FollowConsoleAsync"/>
+/// bridge's token — which is the only thing that ends the engine layer's unbounded <see cref="IWatchdogClient.FollowConsoleAsync"/>
 /// — so a closed/idle topic leaks no watchdog tail loop.
 /// </summary>
 /// <remarks>
@@ -22,7 +22,7 @@ namespace TheKrystalShip.Api.Realtime;
 /// (correct for a supersede-by-latest patch, WRONG for a log line). With a unique key, a slow client drops
 /// <em>some</em> lines under backpressure (best-effort tail) but two lines never fuse into one. The durable
 /// record is the watchdog's LogFile; the client re-hydrates scrollback via the REST endpoint on reconnect.</para>
-/// <para><b>Native-only / non-capable handling (no retry-spam).</b> kgsm-lib's <c>FollowConsoleAsync</c>
+/// <para><b>Native-only / non-capable handling (no retry-spam).</b> the engine layer's <c>FollowConsoleAsync</c>
 /// answers a 404 (unknown / non-native / no-console) by completing the sequence <em>empty, without
 /// throwing</em>, and a transport failure (watchdog down mid-open) by throwing. A genuinely capable console
 /// NEVER self-completes (it holds the connection open, even on quiet/EOF/missing-log — it ends only when we

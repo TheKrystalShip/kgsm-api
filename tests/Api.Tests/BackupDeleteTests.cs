@@ -9,7 +9,7 @@ using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Services.Commands;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 namespace TheKrystalShip.Api.Tests;
 

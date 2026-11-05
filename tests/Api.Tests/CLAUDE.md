@@ -54,7 +54,7 @@ disk, and a suite that records into a dictionary cannot see it:
   `FixtureBodiesNameNoDestructiveCommand` fails when a destructive verb enters the bodies. Don't drop
   the `PATH` line as dead code.
 - **`AuditJournalRelayTests`** points `Api__KgsmJournalDir` at a temp directory and appends real NDJSON
-  lines, so kgsm-lib's journal reader → `KgsmAuditConsumer` → the `audit` SSE topic runs end to end.
+  lines, so the engine layer's journal reader → `KgsmAuditConsumer` → the `audit` SSE topic runs end to end.
   It also locks the other half: an engine-sourced event is published live but **never persisted** as a
   local row (kgsm-monitor owns that history). Write the segment with a **BOM-less** UTF-8 encoding —
   `Encoding.UTF8` emits one when it creates the file, and the first line then starts `0xEF` and is

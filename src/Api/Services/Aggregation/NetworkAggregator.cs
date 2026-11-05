@@ -5,7 +5,7 @@ using TheKrystalShip.KGSM.Core.Models;
 namespace TheKrystalShip.Api.Services.Aggregation;
 
 /// <summary>
-/// Builds the M6·b ports views by probing the host-firewall authority (kgsm-firewall) through kgsm-lib's
+/// Builds the M6·b ports views by probing the host-firewall authority (kgsm-firewall) through the engine layer's
 /// <see cref="IFirewallService"/> and cross-referencing it against domain truth: the per-server
 /// <see cref="ServerNetwork"/> block (required ⋈ open) and the host-wide <see cref="HostNetwork"/> grid.
 /// <para>
@@ -18,7 +18,7 @@ namespace TheKrystalShip.Api.Services.Aggregation;
 /// </para>
 /// </summary>
 /// <remarks>
-/// <see cref="IFirewallService"/> is a kgsm-lib singleton registered ONLY when the firewall is provisioned,
+/// <see cref="IFirewallService"/> is a the engine layer singleton registered ONLY when the firewall is provisioned,
 /// so it is resolved optionally from the provider (the same pattern <see cref="ServerAggregator"/> uses for
 /// the engine) — an unprovisioned firewall degrades to <c>absent</c>/null rather than a missing-dependency
 /// throw. The <c>app</c> join on the host grid resolves <see cref="IInstanceService"/> the same way
@@ -183,8 +183,11 @@ public sealed class NetworkAggregator(
     private static readonly IReadOnlyDictionary<string, string> EmptyAppMap =
         new Dictionary<string, string>(StringComparer.Ordinal);
 
+    private static IReadOnlyList<(int Port, string Proto)> ExpandDistinct(IEnumerable<PortMapping>? ports) =>
+        ExpandDistinct(ports?.Select(p => new PortDto(p.Start, p.End, p.Protocol)));
+
     // Expand port ranges to one (port, proto) per port, protocol lower-cased, de-duplicated, order-preserved.
-    private static IReadOnlyList<(int Port, string Proto)> ExpandDistinct(IEnumerable<PortMapping>? ports)
+    private static IReadOnlyList<(int Port, string Proto)> ExpandDistinct(IEnumerable<PortDto>? ports)
     {
         if (ports is null) return [];
         var seen = new HashSet<(int, string)>();

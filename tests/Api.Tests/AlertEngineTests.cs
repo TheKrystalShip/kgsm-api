@@ -55,8 +55,8 @@ public sealed class AlertEngineTests
         // A deliberately-stopped instance and a healthy running one are NOT crash conditions.
         engine.Tick(
         [
-            new WatchdogInstanceState { Name = "stopped", Desired = "stopped", Phase = "stopped" },
-            new WatchdogInstanceState { Name = "healthy", Desired = "running", Phase = "running" },
+            WatchdogState.Of("stopped", "stopped", "stopped"),
+            WatchdogState.Of("healthy", "running", "running"),
         ], T0);
 
         Assert.Empty(engine.Firing);
@@ -209,8 +209,8 @@ public sealed class AlertEngineTests
 
         // The operator stops it; still present but Desired=stopped → clears, then resolves after probation.
         DateTimeOffset tClear = T0 + TimeSpan.FromSeconds(5);
-        engine.Tick([new WatchdogInstanceState { Name = "mc", Desired = "stopped", Phase = "stopped" }], tClear);
-        engine.Tick([new WatchdogInstanceState { Name = "mc", Desired = "stopped", Phase = "stopped" }],
+        engine.Tick([WatchdogState.Of("mc", "stopped", "stopped")], tClear);
+        engine.Tick([WatchdogState.Of("mc", "stopped", "stopped")],
             tClear + AlertEngine.ResolveProbation + TimeSpan.FromSeconds(1));
 
         Alert r = Assert.Single(engine.ResolvedSince(T0 - TimeSpan.FromDays(1)));
@@ -327,13 +327,13 @@ public sealed class AlertEngineTests
     private static StreamHub Hub() => new(Options.Create(new JsonOptions()));
 
     private static WatchdogInstanceState Crashing(string name, int restarts = 1, string reason = "") =>
-        new() { Name = name, Desired = "running", Phase = "restart-pending", Restarts = restarts, Reason = reason };
+        WatchdogState.Of(name, "running", "restart-pending", restarts: restarts, reason: reason);
 
     private static WatchdogInstanceState Failed(string name, int restarts = 5, string reason = "") =>
-        new() { Name = name, Desired = "running", Phase = "failed", Restarts = restarts, Reason = reason };
+        WatchdogState.Of(name, "running", "failed", restarts: restarts, reason: reason);
 
     private static WatchdogInstanceState Running(string name) =>
-        new() { Name = name, Desired = "running", Phase = "running", Populated = true };
+        WatchdogState.Of(name, "running", "running", populated: true);
 
     private sealed class StubProvider : IServiceProvider
     {

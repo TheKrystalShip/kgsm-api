@@ -21,7 +21,7 @@ namespace TheKrystalShip.Api.Controllers;
 /// secrets (rcon passwords, tokens, webhook URLs).
 /// <para>
 /// The controller does its own engine-provisioned/unknown-id pre-check (<c>IInstanceService.GetInstanceInfo</c>
-/// via the chokepoint); the actual jailed list/read/write is kgsm-lib's <c>IInstanceFiles</c> — the single
+/// via the chokepoint); the actual jailed list/read/write is the engine layer's <c>IInstanceFiles</c> — the single
 /// filesystem authority shared with the assistant — reached
 /// through the kgsm-api-owned <see cref="IInstanceFileService"/> wrapper (status mapping + presentation
 /// hints only, no I/O of its own). A save is a mutation with no kgsm event, so the API writes the
@@ -242,9 +242,9 @@ public sealed class ServerFilesController(
 
     private readonly record struct Jail(IInstanceFileService? Files, IActionResult? Error);
 
-    /// <summary>Resolve the instance (and the file service, kgsm-lib-backed and gated the same way) or
+    /// <summary>Resolve the instance (and the file service, the engine layer-backed and gated the same way) or
     /// the matching error result: 503 if the engine is unprovisioned, 404 if the id is unknown, 503 if
-    /// the engine reports no working dir. The actual jail root lookup + I/O now happens inside kgsm-lib's
+    /// the engine reports no working dir. The actual jail root lookup + I/O now happens inside the engine layer's
     /// <c>IInstanceFiles</c> (by instance name, not a pre-resolved path) — this pre-check exists purely to
     /// preserve the existing degrade/404 behaviour before making that call.</summary>
     private async Task<Jail> TryResolveJail(string id, CancellationToken ct)

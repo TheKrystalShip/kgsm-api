@@ -34,7 +34,7 @@ public sealed class AuditController(
     /// The engine's journal reader, or <see langword="null"/> on a host with no engine.
     /// </summary>
     /// <remarks>
-    /// Resolved lazily from the request scope rather than injected, because kgsm-lib's services are
+    /// Resolved lazily from the request scope rather than injected, because the engine layer's services are
     /// registered only when the engine is provisioned — the same pattern <c>IInstanceService</c> and
     /// the file browser use. A constructor parameter would make an unprovisioned host fail to
     /// construct this controller at all, turning "no engine history" into a 500 on the endpoint an

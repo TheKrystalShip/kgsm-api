@@ -16,7 +16,7 @@ namespace TheKrystalShip.Api.Controllers;
 /// <see cref="ServicesAggregator"/>) plus one row per configured leaf, each joining its live
 /// <b>systemd</b> liveness (<see cref="SystemdReader"/>) with the api's deep-health probe where it has one
 /// (<see cref="LeafHealthMonitor"/>). Host-OS introspection, sourced directly (like the host logs / file
-/// browser), NOT via kgsm-lib.
+/// browser), NOT via the engine layer.
 /// <para>
 /// The board and a leaf's command list take <c>api:services.read</c> — host internals (unit names, pids,
 /// memory, enablement). Each leaf's own surface relayed below takes that leaf's action: the scheduler's
@@ -104,7 +104,7 @@ public sealed class ServicesController(
         if (HttpContext.RequestServices.GetService(typeof(SchedulerClient)) is not SchedulerClient scheduler)
             return NotFound();
 
-        SchedulerStatusResponse? status = await scheduler.GetStatusAsync(ct).ConfigureAwait(false);
+        SchedulerStatusResponse? status = await scheduler.StatusAsync(ct).ConfigureAwait(false);
         if (status is null)
             return Error(StatusCodes.Status503ServiceUnavailable, "unavailable",
                 "the scheduler didn't answer for its schedule board");
@@ -193,7 +193,7 @@ public sealed class ServicesController(
     /// <b>404 when the watchdog isn't provisioned</b>; <b>503</b> when it is and wouldn't answer.
     /// </summary>
     /// <remarks>
-    /// Reached through kgsm-lib's <see cref="IWatchdogClient"/> — the C#↔engine chokepoint — never by
+    /// Reached through the engine layer's <see cref="IWatchdogClient"/> — the C#↔engine chokepoint — never by
     /// opening the control socket here. Two calls are joined: the supervision table and the persisted
     /// boot-autostart set, because "enabled" lives only in the second and is orthogonal to everything in
     /// the first (an instance can be running and not enabled, or enabled and stopped). If the enabled set
@@ -227,15 +227,15 @@ public sealed class ServicesController(
         string? detail = null;
         try
         {
-            WatchdogReadyState? state = await watchdog.GetReadyAsync(ct).ConfigureAwait(false);
-            if (state is not null) { ready = state.Ready; detail = state.Detail; }
+            WatchdogHealth state = await watchdog.HealthAsync(ct).ConfigureAwait(false);
+            if (state.Reachable) { ready = state.Ready; detail = state.Detail; }
         }
         catch (Exception ex) when (ex is not OperationCanceledException) { /* additive — leave unknown */ }
 
         HashSet<string> enabled = new(StringComparer.Ordinal);
         try
         {
-            foreach (string name in await watchdog.GetEnabledNamesAsync(ct).ConfigureAwait(false))
+            foreach (string name in await watchdog.EnabledAsync(ct).ConfigureAwait(false))
                 enabled.Add(name);
         }
         catch (Exception ex) when (ex is not OperationCanceledException) { /* additive — leave empty */ }

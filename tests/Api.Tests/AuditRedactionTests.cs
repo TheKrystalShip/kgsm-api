@@ -128,7 +128,7 @@ public sealed class AuditRedactionTests
 
     /// <summary>
     /// The restricted set is the engine's classification, read by field name — which is sound because
-    /// kgsm-lib classifies a given field name the same way on every event that carries it. Nothing
+    /// the engine layer classifies a given field name the same way on every event that carries it. Nothing
     /// public is ever caught by it.
     /// </summary>
     [Fact]

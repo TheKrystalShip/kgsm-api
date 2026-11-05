@@ -1,0 +1,16 @@
+global using TheKrystalShip.KGSM.Api.Engine;
+global using InstanceLibraryState = TheKrystalShip.KGSM.Engine.Contracts.Libraries.InstanceLibraryState;
+global using LibraryState = TheKrystalShip.KGSM.Engine.Contracts.Libraries.LibraryState;
+global using TheKrystalShip.KGSM.Watchdog.Client;
+global using TheKrystalShip.KGSM.Firewall.Contracts;
+global using TheKrystalShip.KGSM.Engine.Contracts.Scheduling;
+global using TheKrystalShip.KGSM.Engine.Contracts.Transfers;
+global using WatchdogActionResult = TheKrystalShip.KGSM.Watchdog.Model.ActionResult;
+global using WatchdogActionRefusal = TheKrystalShip.KGSM.Watchdog.Model.ActionRefusal;
+global using WatchdogInstanceState = TheKrystalShip.KGSM.Watchdog.Model.InstanceState;
+global using WatchdogRunTimes = TheKrystalShip.KGSM.Watchdog.Model.InstanceRunTimes;
+global using WatchdogConsoleRun = TheKrystalShip.KGSM.Watchdog.Model.ConsoleRun;
+global using WatchdogUpnpList = TheKrystalShip.KGSM.Watchdog.Model.UpnpListResult;
+global using WatchdogUpnpMapping = TheKrystalShip.KGSM.Watchdog.Model.UpnpMapping;
+global using WatchdogInstancePresence = TheKrystalShip.KGSM.Watchdog.Model.InstancePresence;
+global using WatchdogPlayer = TheKrystalShip.KGSM.Watchdog.Model.PlayerSession;

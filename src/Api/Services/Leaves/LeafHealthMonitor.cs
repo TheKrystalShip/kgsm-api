@@ -181,8 +181,8 @@ public sealed class LeafHealthMonitor : BackgroundService
         timed.CancelAfter(ProbeTimeout);
         try
         {
-            // The watchdog is reached ONLY via kgsm-lib (the C#<->engine chokepoint); IsReadyAsync is the
-            // readiness call. Its underlying path is now the unified /health (kgsm-lib, 2026-06-15).
+            // The watchdog is reached ONLY via the engine layer (the C#<->engine chokepoint); IsReadyAsync is the
+            // readiness call. Its underlying path is now the unified /health (the engine layer, 2026-06-15).
             return await watchdog.IsReadyAsync(timed.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)

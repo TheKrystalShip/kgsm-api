@@ -1,12 +1,9 @@
-using System.Text.Json;
 using TheKrystalShip.Api.Contracts;
-using TheKrystalShip.KGSM.Core.Interfaces;
-using TheKrystalShip.KGSM.Core.Models;
 
 namespace TheKrystalShip.Api.Services.Engine;
 
 /// <summary>
-/// The engine's identity probe — asks <c>kgsm</c> its version and directory layout through kgsm-lib and
+/// The engine's identity probe — asks the engine its version and directory layout and
 /// caches the answer. Two surfaces read it: the Services board (the engine's pseudo-leaf row derives its
 /// availability from whether the probe answered) and <c>GET /hosts/{id}/engine</c> (the pseudo-leaf's
 /// Overview).
@@ -20,7 +17,7 @@ namespace TheKrystalShip.Api.Services.Engine;
 /// spawning a process per request.
 /// </para>
 /// <para>
-/// kgsm-lib's calls are synchronous process invocations, so they run off the request thread —
+/// The engine calls are synchronous, so they run off the request thread —
 /// same as every other engine call site.
 /// </para>
 /// </remarks>
@@ -79,20 +76,18 @@ public sealed class EngineInfoService(
         try
         {
             using IServiceScope scope = scopeFactory.CreateScope();
-            if (scope.ServiceProvider.GetService<IKgsmClient>() is not IKgsmClient kgsm)
+            if (scope.ServiceProvider.GetService<EngineBackend>() is not { } engine)
                 return null;
 
-            KgsmResult version = kgsm.GetVersion();
-            string? parsed = ParseVersion(version);
-            if (parsed is null)
+            // The deployed binary's own version, which is what every change runs through.
+            var version = engine.Cli.VersionAsync().GetAwaiter().GetResult();
+            if (version.Value is not { } report || !version.IsSuccess)
             {
-                logger.LogWarning("engine probe: kgsm --version failed (exit={ExitCode})", version.ExitCode);
+                logger.LogWarning("engine probe: kgsm engine version failed (exit={ExitCode})", version.ExitCode);
                 return null;
             }
 
-            // The layout is optional detail on top of an already-proven engine: an engine that answered
-            // its version but not its paths still gets an identity, with Paths honestly null.
-            return new EngineInfo(parsed, options.KgsmPath, ParsePaths(kgsm.AdHoc("--paths", "--json")));
+            return new EngineInfo(report.Version, options.KgsmPath, PathsOf(engine.Reader.ResolvedPaths()));
         }
         catch (Exception ex)
         {
@@ -101,53 +96,10 @@ public sealed class EngineInfoService(
         }
     }
 
-    /// <summary>
-    /// The version token out of <c>kgsm --version</c>'s banner ("KGSM, version 3.18.0-rc4" + license
-    /// lines) — the last whitespace-separated token of the first non-empty line. Null when the command
-    /// failed or the banner is empty.
-    /// </summary>
-    internal static string? ParseVersion(KgsmResult result)
-    {
-        if (result.IsFailure)
-            return null;
-
-        string? firstLine = result.Stdout
-            .Split('\n')
-            .Select(l => l.Trim())
-            .FirstOrDefault(l => l.Length > 0);
-        string? token = firstLine?.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
-        return string.IsNullOrEmpty(token) ? null : token;
-    }
-
-    /// <summary>
-    /// The selected layout keys out of <c>kgsm --paths --json</c> (<c>{system:{...},user:{...}}</c>).
-    /// Null when the command failed or its output isn't the expected JSON; a missing key is a null field.
-    /// </summary>
-    internal static EnginePaths? ParsePaths(KgsmResult result)
-    {
-        if (result.IsFailure)
-            return null;
-
-        try
-        {
-            using JsonDocument doc = JsonDocument.Parse(result.Stdout);
-            string? Key(string section, string key) =>
-                doc.RootElement.TryGetProperty(section, out JsonElement s)
-                && s.ValueKind == JsonValueKind.Object
-                && s.TryGetProperty(key, out JsonElement v)
-                && v.ValueKind == JsonValueKind.String
-                    ? v.GetString()
-                    : null;
-
-            return new EnginePaths(
-                Root: Key("system", "KGSM_ROOT"),
-                ConfigFile: Key("user", "KGSM_CONFIG_FILE"),
-                InstancesDir: Key("user", "KGSM_INSTANCES_DIR"),
-                BlueprintsDir: Key("system", "KGSM_SYSTEM_BLUEPRINTS_DIR"));
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
+    /// <summary>The layout keys the panel shows, out of what the engine resolves.</summary>
+    internal static EnginePaths PathsOf(TheKrystalShip.KGSM.Engine.Contracts.Paths.PathsReport paths) => new(
+        Root: paths.InstallRoot,
+        ConfigFile: paths.UserSettingsFile,
+        InstancesDir: Path.GetDirectoryName(paths.InstanceRegistryFile),
+        BlueprintsDir: paths.SystemBlueprintsDirectory);
 }

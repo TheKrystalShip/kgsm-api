@@ -7,7 +7,7 @@ only its capability, never a 500, and the API runs with any subset of leaves pre
 
 Capability **availability** is owned by the always-on `LeafHealthMonitor`, which polls each
 *provisioned* leaf's health every ~2s (monitor `GET /health`; watchdog `IsReadyAsync` via
-kgsm-lib — never a direct socket). It is the **single source** feeding both the REST `GET /hosts`
+the engine layer — never a direct socket). It is the **single source** feeding both the REST `GET /hosts`
 capability block (`HostAggregator` reads its cached `Current`) and the `hosts/{id}/capabilities` stream
 (it publishes flips). Two axes, never conflated:
 
@@ -21,7 +21,7 @@ capability block (`HostAggregator` reads its cached `Current`) and the `hosts/{i
   observed the flip.
 
 **Uniform `/health` across the ecosystem:** every leaf serves `GET /health` (`200` ⇒ can provide its
-capability; else ⇒ unavailable); the watchdog's is a readiness probe, reached via kgsm-lib
+capability; else ⇒ unavailable); the watchdog's is a readiness probe, reached via the engine layer
 `IsReadyAsync`.
 
 **An optional leaf's endpoint is resolved, not configured.** The firewall authority, the scheduler, the

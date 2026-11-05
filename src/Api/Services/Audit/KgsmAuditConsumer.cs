@@ -13,7 +13,7 @@ using TheKrystalShip.KGSM.Events;
 namespace TheKrystalShip.Api.Services.Audit;
 
 /// <summary>
-/// Subscribes to the kgsm event stream (via kgsm-lib's <see cref="IEventService"/> — the C#↔engine
+/// Subscribes to the kgsm event stream (via the engine layer's <see cref="IEventService"/> — the C#↔engine
 /// chokepoint, never a raw socket) and turns each lifecycle event into a live <c>audit</c> WS push +
 /// (for start/restart) the alert↔audit recovery bridge. This
 /// consumer no longer <b>persists</b> engine-sourced rows: kgsm-monitor is the single source of truth
@@ -99,7 +99,7 @@ public sealed class KgsmAuditConsumer(
         try
         {
             // Binds the kgsm event socket and starts the background listener. A bind failure faults the
-            // listener's own fire-and-forget task (logged by kgsm-lib) without throwing here — so a bad
+            // listener's own fire-and-forget task (logged by the engine layer) without throwing here — so a bad
             // socket path degrades to "no engine events" rather than crashing the API.
             events.Initialize();
             logger.LogInformation("Audit: reading kgsm events from the journal at {Journal}", options.KgsmJournalDir);
@@ -214,12 +214,12 @@ public sealed class KgsmAuditConsumer(
         // Captures the journal-position id for the envelope about to be typed-dispatched — see
         // EngineEnvelopeTracker + TakePending. Registered first so it is armed before any typed
         // handler below can run (RegisterRawHandler fires before typed dispatch for every event anyway,
-        // but registration order here has no bearing on that — kgsm-lib always runs ALL raw handlers
+        // but registration order here has no bearing on that — the engine layer always runs ALL raw handlers
         // before typed dispatch, regardless of relative registration order).
         events.RegisterRawHandler(envelope.OnRawEvent);
 
         // This API's OWN events, published live. They cannot go through RegisterHandler<T> like the
-        // engine's: kgsm-lib keys a typed handler on the payload CLASS, and several of these types
+        // engine's: the engine layer keys a typed handler on the payload CLASS, and several of these types
         // deliberately share one — auth.signed_in and auth.signed_out are the same shape, told apart by which
         // type fired. A typed handler would get one registration for both and no way to know which
         // arrived. The raw hook carries the type and the position, which is exactly what is missing.
@@ -242,7 +242,7 @@ public sealed class KgsmAuditConsumer(
         // its OWN distinct event (not a stop+start pair) whose underlying process dies without emitting
         // per-player "left" lines — without this reset those sessions would linger as phantom "connected"
         // entries until each one happened to reconnect under a fresh key. Composed INTO these same
-        // handlers rather than a second RegisterHandler<...> call — kgsm-lib's EventService keeps one
+        // handlers rather than a second RegisterHandler<...> call — the engine layer's EventService keeps one
         // handler per event type (a plain dictionary indexer), so a second consumer registering here
         // would silently replace this audit write, not add to it (see
         // Services/Players/PlayerRosterService.cs remarks).
@@ -554,7 +554,7 @@ public sealed class KgsmAuditConsumer(
                 Meta(("source", d.Source)));
         });
 
-        // server.crash — the resident supervisor's autonomous signals (kgsm-watchdog, kgsm-lib 1.9.0),
+        // server.crash — the resident supervisor's autonomous signals (kgsm-watchdog, the engine layer 1.9.0),
         // both stamped Actor/Origin = "system" upstream. Per-event policy (action/severity/summary/meta)
         // lives in the pure AuditMapping mappers so it is unit-tested without a live socket (M6·0).
         // Both reset the roster for the same reason the stop handler above does, and the reason is
@@ -594,7 +594,7 @@ public sealed class KgsmAuditConsumer(
             return Task.CompletedTask;
         });
 
-        // network.upnp.open / .close — the watchdog's ROUTER-forward echoes (kgsm-lib 1.21.0). Distinct
+        // network.upnp.open / .close — the watchdog's ROUTER-forward echoes (the engine layer 1.21.0). Distinct
         // from the firewall ports.* above: the watchdog opens/closes UPnP mappings on the IGD via upnpc
         // on bring-up/stop and emits these (system/system) only on a confirmed upnpc-exit-0 transition.
         // Watchdog-echo-only (no api-issued UPnP command). Pure mapper, socket-free. Engine-owned → no double-write.
@@ -619,7 +619,7 @@ public sealed class KgsmAuditConsumer(
             return Task.CompletedTask;
         });
 
-        // player.join / player.leave — presence echoes (kgsm-lib 1.19.0, extended 1.29.0 with
+        // player.join / player.leave — presence echoes (the engine layer 1.19.0, extended 1.29.0 with
         // addr/sessionKey/reason). For our container images the watchdog forwards these from the in-image
         // detection shim; native log-scraping detection emits the identical shape. The player id/name/addr
         // (nullable, at-least-one guaranteed by the emitting side) plus sessionKey/reason ride in the audit
@@ -651,7 +651,7 @@ public sealed class KgsmAuditConsumer(
             return Task.CompletedTask;
         });
 
-        // player.kick / player.ban / player.unban — moderation echoes (kgsm-lib 2.1.0). Engine-owned →
+        // player.kick / player.ban / player.unban — moderation echoes (the engine layer 2.1.0). Engine-owned →
         // the row is written HERE from the echo, never by the endpoint that issued the command (the same
         // no-double-write rule the lifecycle verbs follow). Ban/unban ALSO drive the roster's permanent
         // status, composed here rather than as a second RegisterHandler for the same
@@ -689,7 +689,7 @@ public sealed class KgsmAuditConsumer(
             return Task.CompletedTask;
         });
 
-        // config.set — instance config edits (kgsm-lib 1.22.0). The PATCH /servers/{id}/config path stamps
+        // config.set — instance config edits (the engine layer 1.22.0). The PATCH /servers/{id}/config path stamps
         // actor+origin onto SetInstanceConfigValue, so this echo carries provenance; engine-owned → live
         // publish only (NOT WriteServerAndBridge — a config edit is not a recovery action). KEY ONLY in
         // meta (the event never carries the value — secret hygiene). Pure mapper, socket-free.
@@ -721,7 +721,7 @@ public sealed class KgsmAuditConsumer(
             return Task.CompletedTask;
         });
 
-        // console.input — an arbitrary console command sent to a running native instance (kgsm-lib 1.24.0).
+        // console.input — an arbitrary console command sent to a running native instance (the engine layer 1.24.0).
         // The POST /servers/{id}/console path stamps actor+origin onto SendInput, so this echo carries
         // provenance; engine-owned → live publish only (not a recovery action). Unlike config.set, the
         // FULL command text rides in meta (recording what was run).
@@ -731,7 +731,7 @@ public sealed class KgsmAuditConsumer(
             return Task.CompletedTask;
         });
 
-        // blueprint.write / blueprint.revert — a game's blueprint FILE changed (kgsm-lib 1.43.0). These are
+        // blueprint.write / blueprint.revert — a game's blueprint FILE changed (the engine layer 1.43.0). These are
         // the first events whose subject is not an instance: they carry BlueprintName, not InstanceName, so
         // the row's target is the blueprint and its serverId is null. The PUT/DELETE /library/{id}/file path
         // threads actor+origin into the emit, so the echo carries the person who made the change — engine-owned, no
@@ -739,7 +739,7 @@ public sealed class KgsmAuditConsumer(
         // for an instance file save).
         //
         // Each handler ALSO busts the blueprint catalog cache, composed in here rather than registered as a
-        // second RegisterHandler<BlueprintUpdatedData> — kgsm-lib's EventService keeps ONE handler per event
+        // second RegisterHandler<BlueprintUpdatedData> — the engine layer's EventService keeps ONE handler per event
         // type (a plain dictionary indexer), so a second registration would silently REPLACE this audit
         // write instead of adding to it (the same trap documented on the start/stop roster resets above).
         // Busting from the event rather than from the controller is what makes an ASSISTANT-originated

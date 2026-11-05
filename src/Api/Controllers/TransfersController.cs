@@ -245,7 +245,7 @@ public sealed class MemberTransfersController(
     {
         if (gameName is { Length: > 0 })
             Response.Headers[TransferHeaders.GameName] = gameName;
-        return Content(System.Text.Json.JsonSerializer.Serialize(manifest, KgsmJsonContext.Default.TransferManifest),
+        return Content(System.Text.Json.JsonSerializer.Serialize(manifest, TheKrystalShip.KGSM.Engine.Contracts.EngineJsonContext.Default.TransferManifest),
             "application/json");
     }
 

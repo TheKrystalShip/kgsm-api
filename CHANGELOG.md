@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — the API reaches the native engine through its packages
+
+The API no longer references `TheKrystalShip.KGSM.Lib`. It pins `TheKrystalShip.KGSM.Engine`,
+`TheKrystalShip.KGSM.Journal`, `TheKrystalShip.KGSM.Watchdog.Client` and `TheKrystalShip.KGSM.Firewall.Contracts`.
+Reads come from `EngineReader`, every change runs the `kgsm` binary through `EngineCli` with the caller's actor and
+origin, and the panel's JSON is unchanged: `src/Api/Engine/` maps the engine's reports onto the shapes the
+controllers return.
+
+- **Transfers** drive `kgsm transfer export|import|unlock`: the camelCase manifest, the layer-chain image identity,
+  and exit codes 25, 56, 57 and 59-64 as the engine defines them.
+- **The server note** is plain text in the instance's config; the engine records the author and the time.
+- **The memory gate** is read from the watchdog's own settings, not from the engine's.
+- **The blueprint starting point and the engine's version** come from the engine core and the binary, the host's
+  listening ports from the core, and `install` takes the primary-port override.
+- The file browser, the blueprint reader and the backup download live in the API (`src/Api/Engine/Files/`).
+
 ### Added — a component with no unit is a valid descriptor (2.5.4)
 
 A leaf descriptor with `applyMode` `next-invocation` and no `unit` (the native engine's) parses instead of being

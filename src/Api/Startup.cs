@@ -127,7 +127,7 @@ public class Startup(IConfiguration configuration)
         services.AddDbContext<AppDbContext>(options => options.UseSqlite($"Data Source={apiOptions.DbPath}"));
 
         // M1·a — leaf aggregation. ApiOptions consolidates host identity + leaf endpoints. The
-        // monitor client owns the cached-latest scrape; the watchdog client (kgsm-lib) is registered
+        // monitor client owns the cached-latest scrape; the watchdog client (the engine layer) is registered
         // ONLY when provisioned so the capability probe can resolve it optionally and report 'absent'
         // when the leaf is not declared on this host.
 
@@ -156,7 +156,6 @@ public class Startup(IConfiguration configuration)
         // consumer makes it. A blank configured socket is armed at the standard path.
         services.AddSingleton<IWatchdogClient>(sp =>
         {
-            ILogger<WatchdogClient> clientLogger = sp.GetRequiredService<ILogger<WatchdogClient>>();
             LeafRegistry registry = sp.GetRequiredService<LeafRegistry>();
             string livePath = string.IsNullOrWhiteSpace(apiOptions.WatchdogSocketPath)
                 ? "/run/kgsm-watchdog/control.sock"
@@ -164,16 +163,14 @@ public class Startup(IConfiguration configuration)
 
             return new ProvisionedWatchdogClient(
                 () => registry.IsProvisioned(ProvisionableLeaf.Watchdog),
-                new WatchdogClient(new WatchdogClientOptions { SocketPath = livePath }, clientLogger),
-                new WatchdogClient(
-                    new WatchdogClientOptions { SocketPath = ProvisionedWatchdogClient.UnprovisionedSocketPath },
-                    clientLogger));
+                new WatchdogClient(livePath),
+                new WatchdogClient(ProvisionedWatchdogClient.UnprovisionedSocketPath));
         });
 
-        // M1·b — the servers join. kgsm-lib is the engine chokepoint (base, not a leaf): registered
+        // M1·b — the servers join. the engine layer is the engine chokepoint (base, not a leaf): registered
         // when the engine is provisioned (it is, by default, at the packaged path). IInstanceService
         // is process-based — it shells KgsmPath; engine events come from the journal, a file the API
-        // reads with nothing to bind and nothing to reserve. The kgsm-lib singletons are lazy, so a
+        // reads with nothing to bind and nothing to reserve. The the engine layer singletons are lazy, so a
         // journal directory that does not exist yet never blocks startup. The ServerAggregator
         // resolves IInstanceService per-request and degrades to an empty list (logged once) if the
         // engine is unconfigured.
@@ -208,16 +205,16 @@ public class Startup(IConfiguration configuration)
 
         if (apiOptions.KgsmProvisioned)
         {
-            services.AddKgsmServices(new KgsmOptions
+            services.AddKgsmEngine(apiOptions.KgsmPath);
+            services.AddKgsmJournalReader(new JournalReadOptions
             {
-                KgsmPath = apiOptions.KgsmPath,
                 EventJournalDirectory = apiOptions.KgsmJournalDir,
-                EventStartPosition = EventStartPosition.Tail
+                EventStartPosition = EventStartPosition.Tail,
             });
 
             // File browser (Tier 3 #12) — the jailed content I/O for GET/PUT /servers/{id}/files. No
             // capability axis of its own (engine-base, like config/backups): it's a thin status-mapping
-            // wrapper around kgsm-lib's IInstanceFiles (registered by AddKgsmServices above), so it is
+            // wrapper around IInstanceFiles (registered by AddKgsmEngine above), so it is
             // gated the SAME as the engine itself and registered transient (its dependency is). The
             // controller resolves it lazily from RequestServices — mirroring the IInstanceService
             // null-check pattern below — so an unprovisioned engine degrades to the existing 503, not a
@@ -225,7 +222,7 @@ public class Startup(IConfiguration configuration)
             services.AddTransient<IInstanceFileService, InstanceFileService>();
 
             // The library blueprint editor (GET/PUT/DELETE /library/{id}/file). Same posture as the file
-            // browser above: a thin status-mapping wrapper over kgsm-lib's IBlueprintFiles +
+            // browser above: a thin status-mapping wrapper over the engine layer's IBlueprintFiles +
             // IBlueprintService (both transient, so this is too), gated on the engine, resolved lazily
             // from RequestServices so an unprovisioned engine degrades to 503 rather than failing DI.
             services.AddTransient<IBlueprintFileService, BlueprintFileService>();
@@ -233,11 +230,11 @@ public class Startup(IConfiguration configuration)
 
         // Read EVERY producer's journal, not only the engine's. Each component records what it did in
         // its own journal, and this API is the surface that serves the merge — it aggregates rather
-        // than owns, so the merging itself lives in kgsm-lib and every other consumer gets it too.
+        // than owns, so the merging itself lives in the engine layer and every other consumer gets it too.
         // Which journals exist is discovered on disk, so no list is held here and a leaf that starts
         // writing one later needs no rebuild.
         //
-        // Must stay AFTER AddKgsmServices: that call registers an IEventSource reading the engine's
+        // Must stay AFTER AddKgsmJournalReader: that call registers an IEventSource reading the engine's
         // journal alone, and this one replaces it by being registered last. Moving this above it leaves
         // every consumer tailing one journal while believing it tails all of them.
         //
@@ -261,7 +258,7 @@ public class Startup(IConfiguration configuration)
             // it elsewhere would have this API writing a record it could not then read back.
             namedJournals: [new JournalSource(ApiOptions.ApiJournalProducer, apiOptions.EventJournalDir)]);
 
-        // M6·b — ports. The firewall authority (kgsm-firewall) is OPT-IN: its kgsm-lib
+        // M6·b — ports. The firewall authority (kgsm-firewall) is OPT-IN: its the engine layer
         // client is registered ONLY when its socket is configured (blank => firewall "absent"). It is
         // deliberately NOT added to the LeafHealthMonitor 2s poll — the daemon is socket-activated and
         // idle-exits, so a periodic probe would defeat that; NetworkAggregator probes it ON-DEMAND on a
@@ -337,7 +334,7 @@ public class Startup(IConfiguration configuration)
         services.AddSingleton<BackupCache>();
         services.AddHostedService(sp => sp.GetRequiredService<BackupCache>());
 
-        // M8·a — the installable-game catalog (GET /library). A blueprint scrape via kgsm-lib
+        // M8·a — the installable-game catalog (GET /library). A blueprint scrape via the engine layer
         // IBlueprintService (resolved per-request, degrading to an empty catalog (logged once) when the engine
         // is unconfigured — the engine-is-base posture as ServerAggregator), joined with this host's cached
         // RAWG.io cover/metadata. RawgStore is the single reader/writer of the rawg_entry table (own DI scope
@@ -440,7 +437,7 @@ public class Startup(IConfiguration configuration)
         services.AddHostedService<ScheduledRestartWatcher>();
 
         // M2 — realtime. The hub is the per-host connection registry + fan-out; the three pumps poll
-        // their sources (neither the monitor nor kgsm-lib pushes) and publish only while subscribed, so
+        // their sources (neither the monitor nor the engine layer pushes) and publish only while subscribed, so
         // an idle stream costs nothing. The /stream SSE endpoint lives in StreamController.
         services.AddSingleton<StreamHub>();
         services.AddHostedService<MetricsPump>();        // ~1s monitor scrape -> servers/{id}/metrics + hosts/{id}/metrics
@@ -511,7 +508,7 @@ public class Startup(IConfiguration configuration)
 
         // M5 — audit log (append-only, downstream of the stateless engine). AuditService is the single
         // writer (own DI scope per write, serialized); the consumer subscribes to kgsm events via
-        // kgsm-lib's IEventService and turns server.*/backup.* into audit rows (the engine owns those,
+        // the engine layer's IEventService and turns server.*/backup.* into audit rows (the engine owns those,
         // so the API records the echo, never double-writes a command). The consumer also EnsureCreates
         // the audit table at startup — so GET /audit + the API-internal (auth) writes work even with no
         // engine. Reads go straight to AppDbContext on the request scope (AuditController). No EF
@@ -524,7 +521,7 @@ public class Startup(IConfiguration configuration)
 
         // Player-presence live roster — an in-memory projection driven
         // FROM KgsmAuditConsumer's own player.join/player.leave (+ start/stop reset) handlers, never via a
-        // second IEventService registration for the same event types (kgsm-lib keeps one handler per type;
+        // second IEventService registration for the same event types (the engine layer keeps one handler per type;
         // see PlayerRosterService's remarks). GET /servers/{id}/players reads it directly.
         services.AddSingleton<PlayerRosterService>();
 
@@ -554,7 +551,7 @@ public class Startup(IConfiguration configuration)
         services.AddSingleton<SystemdReader>();
         services.AddSingleton<ServicesAggregator>();
 
-        // The engine's identity probe (kgsm --version / --paths through kgsm-lib, cached). Two readers:
+        // The engine's identity probe (kgsm --version / --paths through the engine layer, cached). Two readers:
         // the Services board's engine pseudo-leaf row, and GET /hosts/{id}/engine. Registered
         // unconditionally — it answers null itself when the engine isn't provisioned.
         services.AddSingleton<TheKrystalShip.Api.Services.Engine.EngineInfoService>();
@@ -590,7 +587,7 @@ public class Startup(IConfiguration configuration)
 
         // M6·a — alerts (the condition-mirror). The engine is ALWAYS-ON (like LeafHealthMonitor, not gated
         // on WS subscribers): GET /alerts must serve fresh truth regardless of who is listening. It polls
-        // the watchdog's supervision state (via kgsm-lib IWatchdogClient — the crash source) every ~5s,
+        // the watchdog's supervision state (via the engine layer IWatchdogClient — the crash source) every ~5s,
         // raises/resolves/escalates/retracts, and serves the in-memory feed (no EF table — the durable
         // record is /audit). One instance, exposed as both the readable singleton (the controller) and the
         // poll loop (hosted service). With no watchdog provisioned it logs once and serves an empty feed.

@@ -37,7 +37,7 @@ public sealed record UnitState(
 /// Reads each KGSM leaf's live systemd state for the Services board (<c>GET /hosts/{id}/services</c>) by
 /// shelling <c>systemctl show</c>. This is host-OS introspection (the unit manager's own state) — sourced by
 /// the api DIRECTLY, the same category as the host-log <see cref="Logs.JournalReader"/> and the file browser,
-/// NOT through kgsm-lib (that chokepoint is for engine domain data; systemd unit state is not engine data).
+/// NOT through the engine layer (that chokepoint is for engine domain data; systemd unit state is not engine data).
 /// <para>
 /// One <c>systemctl show</c> call covers every unit: with multiple units it emits one <c>Key=Value</c> block
 /// per unit, blank-line separated, each carrying <c>Id=</c> (so a not-found unit still gets a block with

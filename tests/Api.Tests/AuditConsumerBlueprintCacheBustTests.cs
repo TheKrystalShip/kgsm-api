@@ -218,7 +218,7 @@ public sealed class AuditConsumerBlueprintCacheBustTests : IClassFixture<AuditCo
         public BlueprintRequirements? BlueprintRequirements(string blueprintName) => throw new NotImplementedException();
         public Blueprint? GetInfo(string name) => throw new NotImplementedException();
         public string? FindPath(string name) => throw new NotImplementedException();
-        public BlueprintCandidates? FindAll(string name) => throw new NotImplementedException();
+        public BlueprintResolution? FindAll(string name) => throw new NotImplementedException();
         public BlueprintValidation? Validate(string path) => throw new NotImplementedException();
 
         public string? GetScaffold() => throw new NotImplementedException();

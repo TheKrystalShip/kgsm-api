@@ -35,7 +35,7 @@ public sealed record BackupReading(ServerBackup? Latest, int? Count)
 /// leaving the SPA to wait out the poll.
 /// </para>
 /// <para>
-/// <b>An empty listing is only trusted when the engine said so.</b> kgsm-lib's
+/// <b>An empty listing is only trusted when the engine said so.</b> the engine layer's
 /// <c>GetBackupsDetailed</c> collapses a failed read and a genuinely empty store into the same empty list,
 /// so it cannot carry that distinction on its own. The id-only <c>GetBackups</c> read runs first because
 /// its <see cref="KgsmResult.IsSuccess"/> does: a failure keeps the prior reading (a transient engine blip

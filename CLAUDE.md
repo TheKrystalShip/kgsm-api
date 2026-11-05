@@ -56,20 +56,21 @@ Format: `../kgsm-docs/reference/leaf-config-descriptor.md`.
 ## The stack: JIT, MVC controllers, EF Core (SQLite)
 
 Not Native AOT, and not to be proposed for consistency: controllers and EF Core are AOT-incompatible, and
-the API is not embedded in an AOT host. `kgsm-lib` stays AOT-safe and is consumed unchanged. The shape is
+the API is not embedded in an AOT host. The engine packages it consumes are AOT-safe. The shape is
 `Program` + `Startup` (generic host, `UseStartup<Startup>`), not top-level statements.
 
 ## Invariants
 
 1. **Never fabricate a metric, status or alert.** Measured, or explicitly `null`/unknown (ADR 0020).
-2. **Metric-presence is not status.** Run-state comes from kgsm-lib's façade (which can itself be
-   unknown), metrics from the monitor; join them, never infer one from the other.
+2. **Metric-presence is not status.** Run-state comes from the engine core and the watchdog client (which can
+   themselves be unknown), metrics from the monitor; join them, never infer one from the other.
 3. **Freeze contracts from the frontend spec, don't invent them.** Where a spec shape is not honestly
    sourceable, the DTO omits it by negotiated divergence (`cpuPctCore`, `memBytes`, nullable `io*`);
    record every frozen shape in `PLAN.md §6`.
 4. **Additive-only within `/api/v1`.** Grow into reserved fields, never break.
-5. **Engine and watchdog only via `kgsm-lib`.** Never shell `kgsm.sh` or open the watchdog socket
-   (ADR 0017). A missing kgsm-lib is a surfaced misconfiguration (empty `/servers`, one log line), not a
+5. **Engine and watchdog only through their packages.** Reads come from `EngineReader`, changes run the
+   binary through `EngineCli` (`src/Api/Engine/`), and the supervisor is `TheKrystalShip.KGSM.Watchdog.Client`.
+   Never shell the binary around them or open the watchdog socket. An unconfigured engine is a surfaced misconfiguration (empty `/servers`, one log line), not a
    capability. A missing or down leaf removes only its capability, never a 500.
 6. **Persistence is downstream of the stateless engine.** The API stores only its own operational
    metadata (the audit log's local rows) via EF; the domain is live-scraped.

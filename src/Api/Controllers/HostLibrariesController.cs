@@ -19,7 +19,7 @@ namespace TheKrystalShip.Api.Controllers;
 /// word and nothing else.
 /// </para>
 /// <para>
-/// Everything here goes through kgsm-lib's <see cref="ILibraryService"/> — the single C#↔engine chokepoint.
+/// Everything here goes through the engine layer's <see cref="ILibraryService"/> — the single C#↔engine chokepoint.
 /// Nothing shells <c>kgsm libraries</c>, and no state about a library is kept here: the registry lives on
 /// disk beside the engine and is read per request, because whether a root is mounted is a fact that can
 /// change between two page loads.
@@ -61,7 +61,7 @@ public sealed class HostLibrariesController(
     /// <c>POST .../libraries</c> — register a root.
     /// </summary>
     /// <remarks>
-    /// The engine creates the directory when it does not exist, writes the <c>.kgsm-library</c> marker, and
+    /// The engine creates the directory when it does not exist, writes the <c>.the engine layerrary</c> marker, and
     /// <em>adopts</em> a root that already carries one — which is what makes a disk portable between hosts.
     /// Its refusal is passed through verbatim as a <c>400</c>; it names the reason, and rewording it would
     /// throw that away.

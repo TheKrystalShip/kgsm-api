@@ -26,7 +26,7 @@ resolved condition to the audit action that fixed it.
 
 ## Locked decisions (do not relitigate)
 
-- **Crash source.** Polled via kgsm-lib `IWatchdogClient.ListAsync()` (the C#↔engine chokepoint — **never a
+- **Crash source.** Polled via the engine layer `IWatchdogClient.ListAsync()` (the C#↔engine chokepoint — **never a
   raw socket**). A `Desired="running"` instance with `Phase="restart-pending"` is a firing `warn`;
   `Phase="failed"` (the supervisor exhausted retries and **gave up**) is an `escalated` `danger`. Everything
   is measured from the kernel (`cgroup.events`) — **never fabricated**. **Honest boundary:** the watchdog

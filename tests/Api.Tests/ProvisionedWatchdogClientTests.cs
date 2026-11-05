@@ -52,10 +52,8 @@ public sealed class ProvisionedWatchdogClientTests : IDisposable
 
     private ProvisionedWatchdogClient Client(Func<bool> provisioned) => new(
         provisioned,
-        new WatchdogClient(new WatchdogClientOptions { SocketPath = _socketPath }, NullLogger<WatchdogClient>.Instance),
-        new WatchdogClient(
-            new WatchdogClientOptions { SocketPath = ProvisionedWatchdogClient.UnprovisionedSocketPath },
-            NullLogger<WatchdogClient>.Instance));
+        new WatchdogClient(_socketPath),
+        new WatchdogClient(ProvisionedWatchdogClient.UnprovisionedSocketPath));
 
     [Fact]
     public async Task Unprovisioned_calls_answer_as_unreachable_without_connecting()
@@ -63,8 +61,8 @@ public sealed class ProvisionedWatchdogClientTests : IDisposable
         using ProvisionedWatchdogClient client = Client(() => false);
 
         Assert.False(await client.IsReadyAsync());
-        Assert.Null(await client.GetPlayerPresenceAsync());
-        Assert.Null(await client.GetUpnpAsync("valheim"));
+        Assert.Null(await client.PlayersAsync());
+        Assert.Null(await client.UpnpAsync("valheim"));
 
         await Task.Delay(100);
         Assert.Equal(0, _accepted);

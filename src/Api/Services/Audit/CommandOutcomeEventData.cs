@@ -11,7 +11,7 @@ namespace TheKrystalShip.Api.Services.Audit;
 /// One payload for all three types, told apart by which type fired. They carry the same facts — which
 /// verb, on which instance, under which job — and differ only in how the attempt ended, which is what
 /// the event type already says. It is also why these publish off the raw hook rather than a typed
-/// handler: kgsm-lib keys a typed handler on the payload CLASS, and one registration for three types
+/// handler: the engine layer keys a typed handler on the payload CLASS, and one registration for three types
 /// could not tell which arrived.
 /// </para>
 /// <para>

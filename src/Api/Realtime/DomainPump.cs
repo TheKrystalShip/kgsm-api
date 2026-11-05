@@ -116,8 +116,8 @@ public sealed class DomainPump(
                     }
 
                     // Read from the cache (lock-free reference swap) + monitor socket concurrently.
-                    IReadOnlyDictionary<string, TheKrystalShip.KGSM.Core.Models.Instance> roster = cache.Roster;
-                    IReadOnlyDictionary<string, TheKrystalShip.KGSM.Core.Models.Reading<TheKrystalShip.KGSM.Core.Models.InstanceRuntimeStatus>> statuses = cache.Statuses;
+                    IReadOnlyDictionary<string, TheKrystalShip.KGSM.Api.Engine.Instance> roster = cache.Roster;
+                    IReadOnlyDictionary<string, TheKrystalShip.KGSM.Api.Engine.Reading<TheKrystalShip.KGSM.Api.Engine.InstanceRuntimeStatus>> statuses = cache.Statuses;
                     Task<Snap.Snapshot?> snapshotTask = monitor.GetLatestAsync(stoppingToken);
                     Task observabilityTask = observability.RefreshIfStaleAsync(stoppingToken);
                     await Task.WhenAll(snapshotTask, observabilityTask).ConfigureAwait(false);

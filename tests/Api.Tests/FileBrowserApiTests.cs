@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using TheKrystalShip.Api.Services.Auth;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 
 namespace TheKrystalShip.Api.Tests;
@@ -223,10 +223,10 @@ public sealed class FileBrowserApiTests
         {
             base.ConfigureWebHost(builder);
             // The base factory leaves Api__KgsmPath blank (engine unprovisioned, by design for the
-            // rest of the suite) — but the file browser now delegates to kgsm-lib's IInstanceFiles,
+            // rest of the suite) — but the file browser now delegates to the engine layer's IInstanceFiles,
             // which Startup only registers when the engine IS provisioned. A non-blank placeholder here
             // is never actually shelled: IInstanceService is swapped for the in-memory fake below, so
-            // kgsm-lib's real InstanceService (and this path) are never touched.
+            // the engine layer's real InstanceService (and this path) are never touched.
             builder.ConfigureAppConfiguration((_, config) =>
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>

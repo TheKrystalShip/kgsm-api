@@ -61,7 +61,7 @@ the `jobs` SSE topic (`job.patch`) → verify (`server.patch` on settle)**. The 
 - **Always settle in `finally`** — a started job must release its slot and emit a terminal `job.patch`
   even on a throw. On settle, **verify** — lifecycle verbs re-read run-state → `server.patch`, built by the shared
   aggregator path, so the patch is byte-identical to the matching REST element.
-- **kgsm-lib only.** Lifecycle goes through `ILifecycleService` (native→watchdog, container→Docker).
+- **the engine layer only.** Lifecycle goes through `ILifecycleService` (native→watchdog, container→Docker).
   **Never** shell `kgsm.sh` or open the watchdog socket directly (ADR 0017).
 
 ## Auth

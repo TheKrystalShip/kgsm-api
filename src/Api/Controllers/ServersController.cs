@@ -16,7 +16,7 @@ namespace TheKrystalShip.Api.Controllers;
 /// <summary>
 /// The <c>/servers</c> resource (architecture §3). <b>Read</b> (M1·b): <c>GET /servers</c> +
 /// <c>GET /servers/{id}</c> return this host's kgsm instances, each the honest join of domain +
-/// run-state (kgsm-lib) with per-instance metrics (kgsm-monitor) — see <see cref="Server"/> for the
+/// run-state (the engine layer) with per-instance metrics (kgsm-monitor) — see <see cref="Server"/> for the
 /// frozen shape and its deliberate divergences. <b>Write</b> (M3): <c>POST /servers/{id}/commands</c>
 /// is the first mutation path — gate → 202 + job → track on the <c>jobs</c> WS topic → verify.
 /// <b>Create/delete</b> (M8·b): <c>POST /servers</c> installs a new server from a blueprint and
@@ -81,7 +81,7 @@ public sealed class ServersController(
             return Error(StatusCodes.Status503ServiceUnavailable, "engine_unavailable",
                 "the game-server engine could not be read; availability cannot be scoped to a roster");
 
-        // Resolved from the request scope for the same reason AuditController does it: kgsm-lib's
+        // Resolved from the request scope for the same reason AuditController does it: the engine layer's
         // services exist only where the engine is provisioned, and a constructor parameter would turn
         // "no engine history" into a 500 on the very endpoint that reports there is none.
         IEventJournalHistory? journal = HttpContext.RequestServices.GetService<IEventJournalHistory>();

@@ -91,7 +91,7 @@ public sealed class UpdateLagIndex(
     /// </remarks>
     internal async Task RefreshAsync(CancellationToken ct)
     {
-        // kgsm-lib's services are registered only where the engine is provisioned, and they are scoped —
+        // the engine layer's services are registered only where the engine is provisioned, and they are scoped —
         // the same reason AuditController resolves its reader per request rather than injecting it.
         using IServiceScope scope = services.CreateScope();
         IEventJournalHistory? journal = scope.ServiceProvider.GetService<IEventJournalHistory>();

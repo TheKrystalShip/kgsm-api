@@ -3,7 +3,7 @@ using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Services.Integrations;
 using TheKrystalShip.Api.Services.Notifications;
 using TheKrystalShip.Api.Services.Leaves;
-using TheKrystalShip.KGSM.Core.Scheduling;
+using TheKrystalShip.KGSM.Engine.Contracts.Scheduling;
 
 namespace TheKrystalShip.Api.Tests;
 

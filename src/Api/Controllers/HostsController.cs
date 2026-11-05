@@ -12,7 +12,7 @@ namespace TheKrystalShip.Api.Controllers;
 /// The hosts read surface (architecture §4·a). This api is per-host, so <c>GET /hosts</c>
 /// returns exactly the one host it runs on (the SPA fans out across hosts and rolls up
 /// client-side — there is no <c>/fleet</c> endpoint). M1·a: capacity + the §4·b capability
-/// block, scraped from kgsm-monitor; no kgsm-lib domain join yet (that is <c>/servers</c>, M1·b).
+/// block, scraped from kgsm-monitor; no the engine layer domain join yet (that is <c>/servers</c>, M1·b).
 /// <c>PATCH /hosts/{id}</c> (<c>api:hosts.write</c>) edits the host's identity overrides (label/region).
 /// </summary>
 [ApiController]

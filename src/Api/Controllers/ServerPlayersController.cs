@@ -8,7 +8,7 @@ using TheKrystalShip.Api.Services.Players;
 using TheKrystalShip.Api.Data;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 namespace TheKrystalShip.Api.Controllers;
 
@@ -26,7 +26,7 @@ namespace TheKrystalShip.Api.Controllers;
 /// — presence is unknowable, not "nobody's here", so <see cref="PlayersResponse.Players"/> is forced
 /// to <c>[]</c> in that case regardless of what the history projection holds for this id.</para>
 /// <para><b>The supervisor answers that, not this controller.</b> Detection is read through
-/// <see cref="PlayerObservability"/> from <c>IWatchdogClient.GetPlayerPresenceAsync</c> — the same
+/// <see cref="PlayerObservability"/> from <c>IWatchdogClient.PlayersAsync</c> — the same
 /// predicate the ingesters gate on, and the same reading the online count carried on every server
 /// element is built from, so the two can never disagree. It is the predicate that
 /// accounts for RCON polling as well as log matching and for whether a pattern actually

@@ -22,8 +22,8 @@ namespace TheKrystalShip.Api.Controllers;
 /// safe on a running server, at any time, as often as somebody likes, and it is why this is a separate
 /// route from anything that changes what the server <em>is</em>.</para>
 /// <para><b>Engine-owned, not API-local.</b> The label lives in the kgsm instance's own
-/// <c>.config.ini</c> as <c>display_name</c> (kgsm-lib's <see cref="InstanceDisplayName"/> owns the
-/// normalization), so it travels with the instance, is readable by every surface that speaks kgsm-lib,
+/// <c>.config.ini</c> as <c>display_name</c> (the engine layer's <see cref="InstanceDisplayName"/> owns the
+/// normalization), so it travels with the instance, is readable by every surface that speaks the engine layer,
 /// and dies with the instance on uninstall. This controller holds no state.</para>
 /// <para><b>Echo-path audit — no double-write.</b> The write stamps actor+origin onto the engine call and
 /// kgsm emits <c>server.renamed</c>, which <c>KgsmAuditConsumer</c> shapes into the

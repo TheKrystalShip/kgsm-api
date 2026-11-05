@@ -20,7 +20,7 @@ namespace TheKrystalShip.Api.Tests;
 /// <para>
 /// This is the leg no other suite covers. <c>AuditTests.AuditTopic_DeliversAppend</c> starts at
 /// <see cref="Services.Audit.AuditService"/> and proves append→SSE; everything upstream of it — the
-/// journal tail (<c>Api__KgsmJournalDir</c>), kgsm-lib's reader, <see cref="Services.Audit.KgsmAuditConsumer"/>'s
+/// journal tail (<c>Api__KgsmJournalDir</c>), the engine layer's reader, <see cref="Services.Audit.KgsmAuditConsumer"/>'s
 /// typed handler, the <see cref="Services.Audit.AuditMapping"/> shaping — is exercised only by driving a
 /// real journal file, which is what this does. The journal here is a temp directory, so no host state
 /// is involved: the engine's transport is a shared host-wide file, and a test that wrote to the real
@@ -377,7 +377,7 @@ public sealed class AuditJournalRelayTests : IClassFixture<AuditJournalRelayTest
 
     /// <summary>
     /// <see cref="AuthTestFactory"/> with the engine "provisioned" against a temp journal directory, so
-    /// kgsm-lib's journal reader starts and tails a file this test owns. <c>KgsmPath</c> only has to be
+    /// the engine layer's journal reader starts and tails a file this test owns. <c>KgsmPath</c> only has to be
     /// non-empty for the engine to count as provisioned; nothing here execs it (every kgsm call degrades,
     /// which is fine — these tests assert the event path alone).
     /// </summary>
@@ -433,7 +433,7 @@ public sealed class AuditJournalRelayTests : IClassFixture<AuditJournalRelayTest
             });
 
             // NO BOM. Encoding.UTF8 emits one when it creates the file, and the reader would hand
-            // kgsm-lib a first line starting 0xEF — an unparseable event, silently dropped.
+            // the engine layer a first line starting 0xEF — an unparseable event, silently dropped.
             File.AppendAllText(SegmentPath, line + "\n", BomlessUtf8);
         }
 

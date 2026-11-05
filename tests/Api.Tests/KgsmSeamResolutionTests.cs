@@ -8,15 +8,15 @@ using TheKrystalShip.KGSM.Extensions;
 namespace TheKrystalShip.Api.Tests;
 
 /// <summary>
-/// Proves the engine-gated seam services actually CONSTRUCT out of the composed kgsm-lib container.
+/// Proves the engine-gated seam services actually CONSTRUCT out of the composed engine container.
 /// <para>
-/// A kgsm-lib bump can add a constructor dependency to one of its own implementations without breaking
+/// A bump of an engine package can add a constructor dependency to one of its own implementations without breaking
 /// this project's build — every call site still compiles, and the failure only appears when DI tries to
 /// build the object at request time. These tests are that failure moved to build time: they resolve the
 /// same graph <c>Startup</c> composes for a provisioned engine.
 /// </para>
 /// <para>
-/// No engine is touched — kgsm-lib's services are lazy, so construction is pure DI. The paths below are
+/// No engine is touched — the engine layer's services are lazy, so construction is pure DI. The paths below are
 /// registration formalities, exactly as they are for an engine that happens to be down.
 /// </para>
 /// </summary>
@@ -53,7 +53,7 @@ public sealed class KgsmSeamResolutionTests
     {
         var services = new ServiceCollection();
         services.AddLogging(b => b.SetMinimumLevel(LogLevel.None));
-        services.AddKgsmServices("/usr/bin/kgsm");
+        services.AddKgsmEngine("/usr/bin/kgsm");
         services.AddTransient<IInstanceFileService, InstanceFileService>();
         services.AddTransient<IBlueprintFileService, BlueprintFileService>();
 

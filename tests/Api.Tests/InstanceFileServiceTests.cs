@@ -6,11 +6,11 @@ namespace TheKrystalShip.Api.Tests;
 
 /// <summary>
 /// Unit coverage for <see cref="InstanceFileService"/> — a thin HTTP-status-mapping wrapper around
-/// kgsm-lib's <see cref="IInstanceFiles"/> (the single jailed filesystem
+/// the engine layer's <see cref="IInstanceFiles"/> (the single jailed filesystem
 /// authority). The jail mechanics themselves (traversal/symlink
-/// escape, atomic write, etag) are kgsm-lib's own responsibility and covered in
-/// <c>kgsm-lib.Tests/Services/InstanceFilesTests.cs</c> — this suite instead proves: every
-/// <see cref="FileOpOutcome"/> maps to the right <see cref="FileOp"/>/DTO shape, kgsm-lib's
+/// escape, atomic write, etag) are the engine layer's own responsibility and covered in
+/// <c>the engine layer.Tests/Services/InstanceFilesTests.cs</c> — this suite instead proves: every
+/// <see cref="FileOpOutcome"/> maps to the right <see cref="FileOp"/>/DTO shape, the engine layer's
 /// <see cref="FileKind"/> maps to the right <c>Editable</c>/<c>Reason</c> presentation hint, and the
 /// service passes the right arguments through (the instance name, the caller-supplied caps,
 /// <c>AllowCreate:false</c>, <c>Backup:false</c>, the etag).

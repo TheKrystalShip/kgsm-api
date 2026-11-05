@@ -1,7 +1,7 @@
 using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Services.Aggregation;
-using TheKrystalShip.KGSM.Core.Models.Enums;
-using KgsmLibrary = TheKrystalShip.KGSM.Core.Models.Library;
+using TheKrystalShip.KGSM.Api.Engine;
+using KgsmLibrary = TheKrystalShip.KGSM.Api.Engine.Library;
 
 namespace TheKrystalShip.Api.Tests;
 

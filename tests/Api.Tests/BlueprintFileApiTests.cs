@@ -18,7 +18,7 @@ namespace TheKrystalShip.Api.Tests;
 
 /// <summary>
 /// HTTP-contract + auth coverage for the library blueprint editor
-/// (<c>GET/PUT/DELETE /library/{id}/file</c>), proven through the real pipeline with the kgsm-lib
+/// (<c>GET/PUT/DELETE /library/{id}/file</c>), proven through the real pipeline with the engine layer
 /// blueprint seam faked against an in-memory pair of blueprint directories. The load-bearing assertions:
 /// the SPLIT gate (operator reads, owner writes — a viewer cannot even read, an operator gets
 /// <c>readOnly:true</c>), the override lifecycle (editing a shipped blueprint reports
@@ -557,7 +557,7 @@ public sealed class BlueprintFileApiTests
         Client(f, persona).PutAsync($"/api/v1/library/{id}/file",
             new StringContent(json, Encoding.UTF8, "application/json"));
 
-    /// <summary><see cref="AuthTestFactory"/> with kgsm-lib's blueprint seam swapped for an in-memory pair
+    /// <summary><see cref="AuthTestFactory"/> with the engine layer's blueprint seam swapped for an in-memory pair
     /// of blueprint directories, so the endpoints exercise their real routing/gating/mapping without a live
     /// kgsm. The fake enforces the two structural rules the real authority does — a write always lands in
     /// the user dir, and a read resolves user-over-system — since those are what the DTO fields report.</summary>
@@ -571,7 +571,7 @@ public sealed class BlueprintFileApiTests
         {
             base.ConfigureWebHost(builder);
             // The base factory leaves the engine unprovisioned by design; the blueprint file service is only
-            // registered when it IS. A placeholder path is never shelled — both kgsm-lib blueprint services
+            // registered when it IS. A placeholder path is never shelled — both the engine layer blueprint services
             // are replaced below.
             builder.ConfigureAppConfiguration((_, config) =>
             {
@@ -592,7 +592,7 @@ public sealed class BlueprintFileApiTests
         }
     }
 
-    /// <summary>An in-memory stand-in for BOTH kgsm-lib blueprint services (the file authority and the
+    /// <summary>An in-memory stand-in for BOTH the engine layer blueprint services (the file authority and the
     /// path/validation passthrough) — they are one fake because the two answers must agree about which
     /// files exist, which is exactly what the override reporting depends on.</summary>
     public sealed class FakeBlueprintFiles : IBlueprintFiles, IBlueprintService
@@ -681,20 +681,20 @@ public sealed class BlueprintFileApiTests
 
         public string? GetScaffold() => Scaffold;
 
-        public BlueprintCandidates? FindAll(string blueprintName)
+        public BlueprintResolution? FindAll(string blueprintName)
         {
             bool user = User.ContainsKey(blueprintName);
             bool system = System.ContainsKey(blueprintName);
             if (!user && !system) return null;
 
-            return new BlueprintCandidates
+            return new BlueprintResolution
             {
                 Name = blueprintName,
                 Resolved = user ? $"/fake/user/{blueprintName}.bp.yaml" : $"/fake/system/{blueprintName}.bp.yaml",
                 Candidates =
                 [
-                    new BlueprintCandidate { Tier = BlueprintTier.User, Path = $"/fake/user/{blueprintName}.bp.yaml", Exists = user },
-                    new BlueprintCandidate { Tier = BlueprintTier.System, Path = $"/fake/system/{blueprintName}.bp.yaml", Exists = system },
+                    new BlueprintCandidate { Tier = TheKrystalShip.KGSM.Engine.Contracts.Events.BlueprintTier.User, Path = $"/fake/user/{blueprintName}.bp.yaml", Exists = user },
+                    new BlueprintCandidate { Tier = TheKrystalShip.KGSM.Engine.Contracts.Events.BlueprintTier.System, Path = $"/fake/system/{blueprintName}.bp.yaml", Exists = system },
                 ],
             };
         }

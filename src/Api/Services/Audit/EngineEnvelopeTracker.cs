@@ -27,7 +27,7 @@ namespace TheKrystalShip.Api.Services.Audit;
 /// supply one) has no addressable id and falls back below.
 /// </remarks>
 /// <remarks>
-/// <b>Why a single mutable field is safe.</b> kgsm-lib reads the journal one line at a time, and each
+/// <b>Why a single mutable field is safe.</b> the engine layer reads the journal one line at a time, and each
 /// envelope is processed end-to-end — raw handlers, then typed dispatch, both fully awaited — before
 /// the next line is read (<c>EventService.OnEventReceivedAsync</c>). So "the raw handler that just
 /// fired" and "the typed handler about to run" always refer to the same event, with no interleaving.

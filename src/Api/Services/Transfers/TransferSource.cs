@@ -450,15 +450,15 @@ public sealed class TransferSource(
             }
 
             using IServiceScope scope = scopeFactory.CreateScope();
-            IInstanceService engine = Engine(scope)
+            ITransferEngine engine = Engine(scope)
                 ?? throw new InvalidOperationException("the kgsm engine is not provisioned on this host");
 
             KgsmResult result = await Task.Run(() => engine.CommitExport(r.InstanceId, r.TransferId, r.Actor, r.Origin), ct)
                 .ConfigureAwait(false);
 
             // The instance already gone is a commit applied before this process could record it.
-            bool applied = result.ExitCode == 0 || result.ExitCode == TransferExitCodes.NotFound;
-            if (!applied && result.ExitCode == TransferExitCodes.InstanceLocked)
+            bool applied = result.ExitCode == 0 || result.ExitCode == TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.NotFound;
+            if (!applied && result.ExitCode == TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.TransferLocked)
             {
                 await store.UpdateAsync(r.TransferId, TransferRole.Source, x =>
                 {
@@ -554,7 +554,7 @@ public sealed class TransferSource(
                 : engine.Unlock(r.InstanceId, r.TransferId, force: false, actor, r.Origin), ct).ConfigureAwait(false);
 
         // An instance that is gone holds no lock.
-        if (result.ExitCode is 0 or TransferExitCodes.NotFound) return true;
+        if (result.ExitCode is 0 or TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.NotFound) return true;
 
         logger.LogWarning("transfer {TransferId}: the lock on {Instance} could not be released (exit {ExitCode}): {Stderr}",
             r.TransferId, r.InstanceId, result.ExitCode, result.Stderr);
@@ -596,8 +596,8 @@ public sealed class TransferSource(
         cache.Statuses.TryGetValue(instanceId, out Reading<InstanceRuntimeStatus>? reading)
         && reading is { IsMeasured: true, Value.Status: true };
 
-    private static IInstanceService? Engine(IServiceScope scope) =>
-        scope.ServiceProvider.GetService<IInstanceService>();
+    private static ITransferEngine? Engine(IServiceScope scope) =>
+        scope.ServiceProvider.GetService<ITransferEngine>();
 
     /// <summary>What an engine refusal on the source means to the target and the person.</summary>
     internal static TransferProblem EngineProblem(KgsmResult result, string instanceId)
@@ -606,15 +606,15 @@ public sealed class TransferSource(
         return result.ExitCode switch
         {
             EngineExit.InstanceRunning => new TransferProblem(409, TransferRefusalCodes.InstanceRunning, detail),
-            TransferExitCodes.InstanceLocked => new TransferProblem(409, TransferRefusalCodes.InstanceLocked, detail),
-            TransferExitCodes.NotFound => new TransferProblem(404, "not_found", $"no server '{instanceId}' on this node"),
+            TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.TransferLocked => new TransferProblem(409, TransferRefusalCodes.InstanceLocked, detail),
+            TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.NotFound => new TransferProblem(404, "not_found", $"no server '{instanceId}' on this node"),
             _ => new TransferProblem(409, "conflict", detail),
         };
     }
 
     /// <summary>The summary a person sees of a manifest.</summary>
     public static TransferSummary Summary(TransferManifest m, string? gameName) =>
-        new(m.Instance.Id, m.Instance.DisplayName, m.Instance.Blueprint, m.Instance.Runtime,
+        new(m.Instance.Id, m.Instance.DisplayName, m.Instance.Blueprint, m.Instance.Runtime.ToString().ToLowerInvariant(),
             m.Parts.Sum(p => p.Bytes), gameName);
 
     private static string Hash(string ticket) =>

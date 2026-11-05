@@ -4,7 +4,7 @@ namespace TheKrystalShip.Api.Services.Auth;
 
 /// <summary>
 /// Derives the audit <em>actor</em> string to stamp onto a kgsm command for the current caller.
-/// The command path passes this as <c>$KGSM_EVENT_ACTOR</c> via kgsm-lib; the engine echoes it on the
+/// The command path passes this as <c>$KGSM_EVENT_ACTOR</c> via the engine layer; the engine echoes it on the
 /// resulting event, and <c>AuditMapping.ParseActor</c> turns it back into the structured
 /// <c>{kind,name,provider}</c>. The convention is <c>provider:name</c> (e.g. <c>discord:haru</c>).
 /// </summary>

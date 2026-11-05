@@ -46,7 +46,7 @@ public sealed record ManifestAnswer(int Status, string? Code, string? Message, T
 /// it is to everything else.
 /// </para>
 /// <para>
-/// The manifest crosses as kgsm-lib serializes it (<c>KgsmJsonContext</c>), never re-shaped: it is the
+/// The manifest crosses as the engine layer serializes it (<c>KgsmJsonContext</c>), never re-shaped: it is the
 /// engine's record and the target's engine reads it back.
 /// </para>
 /// </remarks>
@@ -170,7 +170,7 @@ public sealed class TransferPeerClient(
             }
 
             string body = await response.Content.ReadAsStringAsync(bound.Token).ConfigureAwait(false);
-            TransferManifest? manifest = Read(body, KgsmJsonContext.Default.TransferManifest);
+            TransferManifest? manifest = Read(body, TheKrystalShip.KGSM.Engine.Contracts.EngineJsonContext.Default.TransferManifest);
             if (manifest is null)
             {
                 return new ManifestAnswer(0, TransferRefusalCodes.MemberUnreachable,

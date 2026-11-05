@@ -10,7 +10,7 @@ namespace TheKrystalShip.Api.Services.Players;
 /// </summary>
 /// <remarks>
 /// <para><b>The supervisor answers it.</b> Detection is the watchdog's reading
-/// (<c>IWatchdogClient.GetPlayerPresenceAsync</c> → <c>WatchdogInstancePresence.IsDetected</c>), because
+/// (<c>IWatchdogClient.PlayersAsync</c> → <c>WatchdogInstancePresence.IsDetected</c>), because
 /// the watchdog is what actually scrapes an instance's log for the join/leave patterns. Nothing here
 /// re-derives it from a blueprint.</para>
 /// <para><b>Not knowable is not false.</b> No watchdog, an unreachable one, or an instance the map does
@@ -100,7 +100,7 @@ public sealed class PlayerObservability(IServiceProvider services, ILogger<Playe
             {
                 using var probe = new CancellationTokenSource(Probe);
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, probe.Token);
-                presence = await watchdog.GetPlayerPresenceAsync(linked.Token).ConfigureAwait(false);
+                presence = await watchdog.PlayersAsync(linked.Token).ConfigureAwait(false);
             }
 
             if (presence is null)

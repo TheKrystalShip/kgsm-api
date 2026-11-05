@@ -1,3 +1,4 @@
+using TheKrystalShip.KGSM.Engine.Contracts.Blueprints;
 using TheKrystalShip.Api.Services.Auth;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
@@ -5,9 +6,9 @@ using TheKrystalShip.KGSM.Core.Models;
 namespace TheKrystalShip.Api.Services.Library;
 
 /// <summary>The outcome of a blueprint-file operation — a closed set the controller maps to HTTP codes.
-/// Mirrors kgsm-lib's <see cref="FileOpOutcome"/> (the underlying jail + validation authority), collapsed
+/// Mirrors the engine layer's <see cref="FileOpOutcome"/> (the underlying jail + validation authority), collapsed
 /// to what this surface's three endpoints actually distinguish, plus <see cref="NoOriginal"/> which is a
-/// kgsm-api rule rather than a kgsm-lib outcome (see <see cref="IBlueprintFileService.Revert"/>).</summary>
+/// kgsm-api rule rather than a the engine layer outcome (see <see cref="IBlueprintFileService.Revert"/>).</summary>
 public enum BlueprintFileOp
 {
     /// <summary>Success — the payload fields on the result are populated.</summary>
@@ -42,7 +43,7 @@ public enum BlueprintFileOp
     IoError,
 }
 
-/// <summary>Which blueprints directory a file lives in — the wire spelling of kgsm-lib's
+/// <summary>Which blueprints directory a file lives in — the wire spelling of the engine layer's
 /// <see cref="BlueprintTier"/>. <see cref="User"/> shadows a same-named <see cref="System"/> file
 /// permanently when both exist.</summary>
 public static class BlueprintTierName
@@ -93,8 +94,8 @@ public sealed record BlueprintRevertResult(
 /// <summary>
 /// Raw blueprint-file I/O for the library editor — a thin status-mapping wrapper, exactly like
 /// <see cref="Files.IInstanceFileService"/>: all path resolution, jailing, engine validation, byte I/O and
-/// event emission live in kgsm-lib's <see cref="IBlueprintFiles"/> (the C#↔engine chokepoint). This class
-/// only translates kgsm-lib's <see cref="FileOpOutcome"/> into the <see cref="BlueprintFileOp"/> the
+/// event emission live in the engine layer's <see cref="IBlueprintFiles"/> (the C#↔engine chokepoint). This class
+/// only translates the engine layer's <see cref="FileOpOutcome"/> into the <see cref="BlueprintFileOp"/> the
 /// controller switches on, and derives the override/created state from the engine's candidate list
 /// (<see cref="IBlueprintService.FindAll"/>) rather than from anything it works out itself.
 /// </summary>
@@ -143,7 +144,7 @@ public interface IBlueprintFileService
 }
 
 /// <summary>The default <see cref="IBlueprintFileService"/> — see the interface doc for the delegation
-/// model. Depends on kgsm-lib's transient <see cref="IBlueprintFiles"/>/<see cref="IBlueprintService"/>,
+/// model. Depends on the engine layer's transient <see cref="IBlueprintFiles"/>/<see cref="IBlueprintService"/>,
 /// so this is registered transient too (no captive-dependency singleton). Its writes are made for a
 /// caller the library routes checked for <c>kgsm:blueprints.write</c>.</summary>
 [PerformedFor(ActionIds.BlueprintsWrite)]
@@ -173,7 +174,7 @@ public sealed class BlueprintFileService(IBlueprintFiles files, IBlueprintServic
         // state it left behind (which is what the post-write answer would give). Engine-authoritative; a
         // null candidate list (engine unreachable) leaves both flags honestly false rather than guessed —
         // the write below reports the same unavailability through its own outcome.
-        BlueprintCandidates? before = blueprints.FindAll(name);
+        BlueprintResolution? before = blueprints.FindAll(name);
         bool hadUserFile = before?.User?.Exists == true;
         bool hasOriginal = before?.HasSystemOriginal == true;
 
@@ -251,11 +252,11 @@ public sealed class BlueprintFileService(IBlueprintFiles files, IBlueprintServic
         if (string.IsNullOrWhiteSpace(name)) return RevertFail(BlueprintFileOp.NotFound);
 
         // The no-original refusal is checked BEFORE the delete, and against the engine's candidate list
-        // rather than a directory probe. kgsm-lib would happily delete a user-only blueprint — that is a
+        // rather than a directory probe. the engine layer would happily delete a user-only blueprint — that is a
         // legitimate operation for its other callers (the assistant's authoring lane discards a probe
         // blueprint that way). It just isn't what "revert to original" means, so this surface refuses it
         // instead of destroying the only copy.
-        BlueprintCandidates? before = blueprints.FindAll(name);
+        BlueprintResolution? before = blueprints.FindAll(name);
         if (before is null) return RevertFail(BlueprintFileOp.Unavailable);
         if (before.User?.Exists != true) return RevertFail(BlueprintFileOp.NotFound);
         if (!before.HasSystemOriginal) return RevertFail(BlueprintFileOp.NoOriginal);
@@ -276,7 +277,7 @@ public sealed class BlueprintFileService(IBlueprintFiles files, IBlueprintServic
                 BlueprintFileOp.Ok, BlueprintTierName.System, 0, default, null);
     }
 
-    // ---- kgsm-lib outcome → the closed set this surface distinguishes ---------------------------
+    // ---- the engine layer outcome → the closed set this surface distinguishes ---------------------------
 
     private static BlueprintFileOp MapOutcome(FileOpOutcome outcome) => outcome switch
     {

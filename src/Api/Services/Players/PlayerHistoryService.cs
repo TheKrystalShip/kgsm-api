@@ -71,7 +71,7 @@ public sealed class PlayerHistoryService(
         {
             using var probe = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, probe.Token);
-            watchdogSessions = await watchdog.GetPlayerPresenceAsync(linked.Token).ConfigureAwait(false);
+            watchdogSessions = await watchdog.PlayersAsync(linked.Token).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

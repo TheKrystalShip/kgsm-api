@@ -70,7 +70,7 @@ public sealed record OpenPort(int Port, string Proto, string? App, string Server
 
 /// <summary>
 /// The block-level firewall availability — the single honest liveness signal for the ports
-/// surface, reported per-probe (the firewall is not a polled leaf). Maps from the kgsm-lib
+/// surface, reported per-probe (the firewall is not a polled leaf). Maps from the engine layer
 /// <c>IFirewallService</c> outcome: <see cref="Operational"/> = a successful <c>ListOwnedAsync</c>;
 /// <see cref="Down"/> = unreachable (<c>FirewallException</c>/timeout); <c>Unknown</c> = the backend
 /// can't enumerate (the honest <c>ListOwnedAsync</c> <c>Unknown</c>, never collapsed to empty);
@@ -80,7 +80,7 @@ public static class FirewallAvailability
 {
     public const string Operational = "operational";
     /// <summary>The firewall authority is reachable but NOT enforcing (e.g. ufw inactive) — it filters
-    /// nothing, so every port is open/unfiltered. Maps from kgsm-lib's <c>FirewallEnforcement.Inactive</c>
+    /// nothing, so every port is open/unfiltered. Maps from the engine layer's <c>FirewallEnforcement.Inactive</c>
     /// (Firewall.Contracts 1.1.0). With this status, <c>open:true</c> means "reachable because the firewall
     /// is OFF", not "allowed" — a distinct security posture the client must surface (see <see cref="ServerNetwork"/>).</summary>
     public const string Inactive = "inactive";

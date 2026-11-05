@@ -140,8 +140,8 @@ public sealed class ApiOptions
     public required string BotSocketPath { get; init; }
 
     /// <summary>
-    /// Path to the host's <c>kgsm.sh</c> entrypoint — the single C#↔engine chokepoint kgsm-lib
-    /// shells (instances, run-state). Default: the packaged symlink <c>/usr/bin/kgsm</c>.
+    /// Path to the host's <c>kgsm</c> binary: what the engine core resolves its install root from and
+    /// what every change runs. Default: the packaged symlink <c>/usr/bin/kgsm</c>.
     /// Empty ⇒ the engine is not configured (a misconfiguration: <c>/servers</c> is empty + logged).
     /// </summary>
     public required string KgsmPath { get; init; }
@@ -311,7 +311,7 @@ public sealed class ApiOptions
     /// <summary>
     /// How often the <see cref="Realtime.DomainPump"/> re-fetches the instance roster + run-state from
     /// kgsm (<c>Api__DomainPollMs</c>, default 5000 = 5s, floor 1000). This is the poll the
-    /// <c>servers</c> WS topic rides — each tick spawns <c>kgsm.sh</c> (a process), so it is deliberately
+    /// <c>servers</c> WS topic rides — each tick runs the binary (a process), so it is deliberately
     /// relaxed: instances change rarely, the SPA has a manual refresh, and every operator-initiated
     /// start/stop/install already pushes an immediate verify <c>server.patch</c> off the command path, so
     /// this poll only catches out-of-band changes (a crash, an external edit). Gated on subscribers — an
@@ -706,7 +706,7 @@ public sealed class ApiOptions
             NotificationsVapidKeysPath = Defaulted(s.NotificationsVapidKeysPath, ""),
 
             // Realtime pump cadences. The domain (instance) poll is relaxed by default (5s) — it
-            // spawns kgsm.sh and the roster changes rarely (the SPA also has a manual refresh); floored at
+            // runs the binary and the roster changes rarely (the SPA also has a manual refresh); floored at
             // 1s. The metrics tick stays at the monitor's ~1s self-tick (the live charts feed); floored at
             // 250ms. Blueprints have no poll — GET /library reads them live per request.
             DomainPollMs = Math.Max(1000, s.DomainPollMs ?? 5000),

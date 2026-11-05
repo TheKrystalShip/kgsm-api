@@ -1,11 +1,11 @@
 using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Services.Leaves;
-using TheKrystalShip.KGSM.Core.Scheduling;
+using TheKrystalShip.KGSM.Engine.Contracts.Scheduling;
 
 namespace TheKrystalShip.Api.Services.Scheduling;
 
 /// <summary>
-/// What this API knows about a maintenance window on top of what kgsm-lib's parser and clock say: how to
+/// What this API knows about a maintenance window on top of what the engine layer's parser and clock say: how to
 /// render one onto the wire, which of its tasks interrupt the people on a server, how often it comes
 /// round, and which of them this host will refuse to write.
 /// </summary>

@@ -8,7 +8,7 @@ namespace TheKrystalShip.Api.Services.Aggregation;
 /// Pure mapping between a kgsm <see cref="Instance"/> and the editable-config view the SPA reads/writes
 /// (Tier-1 ops — <c>GET</c>/<c>PATCH /servers/{id}/config</c>). No I/O — unit-testable in isolation. The
 /// load-bearing correctness surface is the <see cref="IsEditableKey"/> boundary: it must be the exact
-/// complement of kgsm's <c>__is_protected_instance_config_key</c> (kgsm-lib's <c>config-set</c> refuses the
+/// complement of kgsm's <c>__is_protected_instance_config_key</c> (the engine layer's <c>config-set</c> refuses the
 /// protected set), so the API never offers a key the engine will refuse, and never hides one it would accept.
 /// </summary>
 /// <remarks>

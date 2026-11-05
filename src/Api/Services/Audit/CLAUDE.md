@@ -19,7 +19,7 @@ side is `../../../../../kgsm-docs/systems/events/`. This file is the local "what
   reads every journal it discovers, and `/var/lib/kgsm-api` is one the scan matches — so writing is the
   whole of the write path, and `KgsmAuditConsumer.PublishOwnEventAsync` shapes and announces off the raw
   hook. Announcing from the write site as well would emit every one of these rows **twice**. The raw
-  hook rather than `RegisterHandler<T>` because kgsm-lib keys typed handlers on the payload CLASS, and
+  hook rather than `RegisterHandler<T>` because the engine layer keys typed handlers on the payload CLASS, and
   several of these types deliberately share one (`auth.signed_in`/`auth.signed_out` are the same shape).
 - **The API's journal is NAMED to the federation, not left to the scan** (`namedJournals:` in `Startup`).
   Its path is configurable, and the scan only finds a producer at its default state directory — so a host
@@ -123,7 +123,7 @@ side is `../../../../../kgsm-docs/systems/events/`. This file is the local "what
   derived from provider (`discord`→user, `api`→token, `system`→system); bare string = the OS-user fallback;
   unknown provider keeps the name but leaves provider `null` (never coerce). The load-bearing test is the
   **round-trip** (`discord:haru` → `{user,haru,discord}`) — keep it green when you touch the parser.
-- **kgsm-lib only.** Events come through `IEventService`/`IEventJournalHistory`, never a raw file read,
+- **the engine layer only.** Events come through `IEventService`/`IEventJournalHistory`, never a raw file read,
   and this API's own journal is written through `IEventJournalWriter` for the same reason. Every journal
   but its own is **read-only** to it: `Api__KgsmJournalDir` and each leaf's state directory are written by
   their owners and read by every consumer, and nothing on their side needs configuring for it to arrive.
@@ -133,11 +133,11 @@ side is `../../../../../kgsm-docs/systems/events/`. This file is the local "what
   lost by skipping the events emitted during a restart, because **the journal is the record** and
   `GET /audit` reads them back from it. **Do not give this consumer a cursor** without first moving the
   notification publish behind something that can tell a replay from a new event.
-- **Engine history is read from the journal, never from a leaf.** `AuditQueries` takes kgsm-lib's
+- **Engine history is read from the journal, never from a leaf.** `AuditQueries` takes the engine layer's
   `IEventJournalHistory`; the merge is local API-only rows ∪ the journal's shaped engine rows. This is
   what makes the audit trail complete on a host with no optional leaves installed, and it is why
   `engineHistoryDegraded` means "unreadable journal or no engine".
-  **Resolve the reader from the request scope, not the constructor** — kgsm-lib registers only when the
+  **Resolve the reader from the request scope, not the constructor** — the engine layer registers only when the
   engine is provisioned, so a constructor parameter turns an engine-less host into a 500 on the one
   endpoint that explains what happened.
 - **An event's id is the id its producer minted onto the line** (`AuditId.ForLine`); a line with no `Id`
@@ -153,7 +153,7 @@ side is `../../../../../kgsm-docs/systems/events/`. This file is the local "what
 `KgsmAuditConsumer.StartAsync` always `EnsureCreated`s and always creates this API's journal directory
 (a reader discovers a producer by finding its journal, so one that has recorded nothing yet must still be
 visible), then wires events **only if** the engine is provisioned and `IEventService` resolves; an unreadable or
-absent journal is logged and skipped (the read loop is kgsm-lib's own fire-and-forget task, and it
+absent journal is logged and skipped (the read loop is the engine layer's own fire-and-forget task, and it
 tolerates a directory that does not exist yet, so it never throws here). Recording is best-effort throughout —
 `ApiJournal` logs a failure and swallows it, because an action that already happened must not turn into an
 error because writing it down did not work. **Honest boundary:** events emitted while the
@@ -170,7 +170,7 @@ connection address, what somebody typed at a console, who a moderation action na
 it together:
 
 - **Which values those are is the engine's classification, not this API's.** `KgsmEventCatalog`
-  (kgsm-lib) says what each payload field holds; the Control Panel turns "not public" into "needs
+  (the engine layer) says what each payload field holds; the Control Panel turns "not public" into "needs
   `api:audit.personal-fields`". A field reclassified upstream changes what a redacted reader sees with no
   edit here, and a field name is classified the same way on every event that carries it, which is what
   makes the lookup on a shaped row sound.

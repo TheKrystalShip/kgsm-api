@@ -1,4 +1,4 @@
-using TheKrystalShip.KGSM.Core.Scheduling;
+using TheKrystalShip.KGSM.Engine.Contracts.Scheduling;
 
 using ActionIds = TheKrystalShip.Api.Services.Auth.ActionIds;
 

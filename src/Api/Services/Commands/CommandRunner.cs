@@ -20,7 +20,7 @@ namespace TheKrystalShip.Api.Services.Commands;
 /// </summary>
 /// <remarks>
 /// <para><b>Lifetime (load-bearing):</b> a singleton. The <c>202</c> disposes the request's DI scope, but
-/// the kgsm-lib services it uses are <em>transient/process-based</em> (<see cref="ILifecycleService"/>) or a
+/// the engine layer services it uses are <em>transient/process-based</em> (<see cref="ILifecycleService"/>) or a
 /// conditionally-registered singleton (<see cref="IFirewallService"/>) — so the background task creates its
 /// <b>own</b> scope via <see cref="IServiceScopeFactory"/> and resolves them <em>there</em>. Only value data
 /// (the <see cref="Job"/>) crosses the async boundary; never a request-scoped service.</para>
@@ -157,7 +157,7 @@ public sealed class CommandRunner(
             logger.LogInformation("command job {JobId} running: {Verb} {ServerId}",
                 job.Id, job.Verb, job.ServerId);
 
-            // Own scope — the request scope is long gone; the kgsm-lib services are transient/process-based
+            // Own scope — the request scope is long gone; the engine layer services are transient/process-based
             // (lifecycle/install) or conditionally-registered (firewall), so resolve them here, never capture them.
             using IServiceScope scope = scopeFactory.CreateScope();
             (ok, error, exitCode) = job.Verb switch

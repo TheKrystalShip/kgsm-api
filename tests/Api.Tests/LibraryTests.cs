@@ -9,7 +9,7 @@ using TheKrystalShip.Api.Services.Auth;
 using TheKrystalShip.Api.Services.Library;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 
 namespace TheKrystalShip.Api.Tests;
@@ -144,7 +144,7 @@ public sealed class LibraryAggregatorTests
     [Fact]
     public async Task Structured_blueprint_ports_project_one_to_one_to_LibraryPort()
     {
-        // kgsm + kgsm-lib own port parsing; the catalog just projects the structured PortMapping
+        // kgsm + the engine layer own port parsing; the catalog just projects the structured PortMapping
         // list to the DTO. A range stays a range (not expanded per-port) on the library surface.
         var bp = new Blueprint
         {
@@ -375,7 +375,7 @@ public sealed class LibraryAggregatorTests
         public BlueprintRequirements? BlueprintRequirements(string blueprintName) => throw new NotImplementedException();
         public Blueprint? GetInfo(string blueprintName) => throw new NotImplementedException();
         public string? FindPath(string blueprintName) => throw new NotImplementedException();
-        public BlueprintCandidates? FindAll(string blueprintName) => throw new NotImplementedException();
+        public BlueprintResolution? FindAll(string blueprintName) => throw new NotImplementedException();
         public BlueprintValidation? Validate(string blueprintNameOrPath) => throw new NotImplementedException();
 
         public string? GetScaffold() => throw new NotImplementedException();

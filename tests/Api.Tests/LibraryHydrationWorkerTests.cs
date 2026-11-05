@@ -397,7 +397,7 @@ public sealed class LibraryHydrationWorkerTests : IDisposable
         public BlueprintRequirements? BlueprintRequirements(string blueprintName) => throw new NotImplementedException();
         public Blueprint? GetInfo(string blueprintName) => throw new NotImplementedException();
         public string? FindPath(string blueprintName) => throw new NotImplementedException();
-        public BlueprintCandidates? FindAll(string blueprintName) => throw new NotImplementedException();
+        public BlueprintResolution? FindAll(string blueprintName) => throw new NotImplementedException();
         public BlueprintValidation? Validate(string blueprintNameOrPath) => throw new NotImplementedException();
 
         public string? GetScaffold() => throw new NotImplementedException();

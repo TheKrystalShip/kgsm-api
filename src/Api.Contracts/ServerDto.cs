@@ -5,7 +5,7 @@ namespace TheKrystalShip.Api.Contracts;
 /// <summary>
 /// A game server (a kgsm instance on this host) — the <strong>honest realization</strong> of the
 /// <c>reference/node-api.md</c> <c>Server</c> example, frozen at M1·b. It is the join of the kgsm
-/// engine's domain + run-state (via kgsm-lib) with the per-instance metrics (via kgsm-monitor),
+/// engine's domain + run-state (via the engine layer) with the per-instance metrics (via kgsm-monitor),
 /// keyed on the instance id.
 /// <para>
 /// The aspirational v0.3 example asks for fields that have <strong>no honest backing source
@@ -16,7 +16,7 @@ namespace TheKrystalShip.Api.Contracts;
 ///   <item><description><c>status</c> is the honest, closed
 ///     <c>running|starting|maintenance|stopped|unknown</c> vocabulary — never the aspirational
 ///     <c>online|offline|updating|crashed|installing</c>. <c>running</c>/<c>stopped</c>/<c>unknown</c>
-///     derive from kgsm-lib's <c>Reading&lt;InstanceRuntimeStatus&gt;</c>.
+///     derive from the engine layer's <c>Reading&lt;InstanceRuntimeStatus&gt;</c>.
 ///     <c>starting</c> is a REAL run-state, not a job state: the window between a <c>server.started</c>
 ///     event (the process spawned) and the matching <c>server.ready</c> event (the watchdog's log-scrape
 ///     confirms the game finished booting) — the boolean status reading alone can't tell these apart (the
@@ -38,7 +38,7 @@ namespace TheKrystalShip.Api.Contracts;
 ///     whose presence this host cannot observe — never a fabricated <c>0</c>. <c>players.max</c> stays
 ///     absent: no instance declares a capacity, so there is nothing honest to divide by.</description></item>
 ///   <item><description><c>startedAt</c> is <strong>wired but honestly null in practice</strong> (see its
-///     per-field note): the referenced kgsm-lib cannot parse kgsm's non-ISO <c>start_time</c>. It is
+///     per-field note): the referenced the engine layer cannot parse kgsm's non-ISO <c>start_time</c>. It is
 ///     present-as-null so the SPA binds a stable shape, and is never fabricated.</description></item>
 /// </list>
 /// Keys are always present with explicit <c>null</c> values (honest unknown over omission), so the
@@ -69,7 +69,7 @@ public sealed record Server(
     // native | container — the supervision discriminator (Instance.Runtime), lower-cased.
     //
     // NULL when the instance's library is not mounted. The engine omits the field entirely from an
-    // offline instance's payload (its config is on the disk that is gone), and kgsm-lib models that as a
+    // offline instance's payload (its config is on the disk that is gone), and the engine layer models that as a
     // nullable enum, so "not reported" arrives as null and travels here as null. A honest unknown is the
     // divergence from the frozen native|container pair, on the same rule as every other field here:
     // never a plausible default over an unmeasured value — reading an unreported runtime as native would
@@ -291,7 +291,7 @@ public sealed record Server(
 /// (<c>GET/PUT/DELETE /servers/{id}/note</c>, and carried on the <see cref="Server"/> DTO).
 /// </summary>
 /// <remarks>
-/// Lives in the kgsm instance's own <c>.config.ini</c> (kgsm-lib's <c>InstanceNote</c> owns the
+/// Lives in the kgsm instance's own <c>.config.ini</c> (the engine layer's <c>InstanceNote</c> owns the
 /// encoding), so it is engine-owned domain data like every other instance field — not API-local
 /// state — and it dies with the instance on uninstall.
 /// <para><see cref="UpdatedBy"/>/<see cref="UpdatedAt"/> are honest-null for a note that was never
@@ -381,7 +381,7 @@ public sealed record ServerMetricsRoster(IReadOnlyList<ServerMetricsRow> Servers
 
 /// <summary>
 /// The honest run-state vocabulary (M1·b, extended with <c>Starting</c>). Derived from
-/// kgsm-lib's <c>Reading&lt;InstanceRuntimeStatus&gt;</c>: a measured reading maps its boolean
+/// the engine layer's <c>Reading&lt;InstanceRuntimeStatus&gt;</c>: a measured reading maps its boolean
 /// <c>Status</c> to <c>Running</c>/<c>Stopped</c>; any non-measured reading
 /// (unavailable / unsupported / skipped, or a missing entry) is <c>Unknown</c> — the
 /// status was not readable, distinct from a confident "stopped".

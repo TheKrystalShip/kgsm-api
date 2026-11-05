@@ -15,7 +15,7 @@ namespace TheKrystalShip.Api.Services.Players;
 /// </summary>
 /// <remarks>
 /// <para><b>Composed, not independent.</b> This service does NOT register its own
-/// <c>IEventService</c> handler — kgsm-lib's <c>EventService</c> keeps only ONE handler per
+/// <c>IEventService</c> handler — the engine layer's <c>EventService</c> keeps only ONE handler per
 /// event type (dictionary indexer); a second registration would silently replace the audit
 /// consumer's handler. So this service is called <em>from</em> the existing handlers, composed,
 /// not registered independently.</para>

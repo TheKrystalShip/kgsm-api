@@ -3,7 +3,7 @@ namespace TheKrystalShip.Api.Contracts;
 /// <summary>
 /// One installable game in the catalog — the <strong>honest realization</strong> of the
 /// <c>GET /library</c> entry (<c>reference/node-api.md library</c>), frozen at M8·a. Sourced purely
-/// from the kgsm engine's blueprints (via kgsm-lib <c>IBlueprintService.ListDetailed</c>); a pure
+/// from the kgsm engine's blueprints (via the engine layer <c>IBlueprintService.ListDetailed</c>); a pure
 /// read, the catalog analog of the M1·a host scrape (no mutation, no leaf join).
 /// <para>
 /// The aspirational surface asks for <c>cover</c>, <c>specs</c>, and <c>defaults</c>. We emit only
@@ -39,7 +39,7 @@ namespace TheKrystalShip.Api.Contracts;
 /// <param name="SteamAppId">Dedicated-server Steam App ID, or <c>null</c> for a non-Steam blueprint.</param>
 /// <param name="ClientSteamAppId">Client Steam App ID for launch/connect deeplinks, or <c>null</c>.</param>
 /// <param name="IsSteamAccountRequired">Whether a Steam account is required to download the server.</param>
-/// <param name="Ports">The blueprint's declared default ports, structured (parsed at the kgsm-lib
+/// <param name="Ports">The blueprint's declared default ports, structured (parsed at the engine layer
 /// chokepoint from the legacy UFW spec string — the API never re-parses an opaque port string).
 /// Empty when the blueprint declares none.</param>
 /// <param name="Specs">Advisory game specs from blueprint metadata; each field <c>null</c> where that
@@ -79,7 +79,7 @@ public sealed record LibraryEntry(
 /// <summary>
 /// One contiguous default port range a blueprint declares, structured (the canonical
 /// <c>{ start, end, protocol }</c> shape — a single port has <c>start == end</c>). kgsm emits this
-/// directly on <c>blueprints … --json</c> and kgsm-lib types it as <c>List&lt;PortMapping&gt;</c>, so
+/// directly on <c>blueprints … --json</c> and the engine layer types it as <c>List&lt;PortMapping&gt;</c>, so
 /// the catalog just projects it — no port-string parsing, not an opaque string the SPA would have to split.
 /// </summary>
 /// <param name="Start">First port of the inclusive range.</param>
@@ -89,7 +89,7 @@ public sealed record LibraryPort(int Start, int End, string Proto);
 
 /// <summary>
 /// Advisory, vendor-declared game specs (<c>reference/node-api.md library "specs"</c>) — mapped 1:1 from
-/// kgsm-lib's <c>BlueprintMetadata</c>. Every field is nullable: <c>null</c> means
+/// the engine layer's <c>BlueprintMetadata</c>. Every field is nullable: <c>null</c> means
 /// <em>unknown/unbounded</em>, never a substitute for a real <c>0</c> (the never-fabricate-a-metric
 /// invariant). Coverage is per-blueprint — RAM (<c>MinRamMb</c>/<c>RecommendedRamMb</c>) is widely curated,
 /// <c>BaseDiskMb</c> is sparser — and the keys are always present so the shape is stable regardless.
@@ -108,7 +108,7 @@ public sealed record LibrarySpecs(
 
 /// <summary>
 /// A blueprint's raw file, as the library editor loads it — <c>GET /library/{id}/file</c>. Byte-level
-/// text, never a typed round-trip: kgsm-lib's typed blueprint path handles native blueprints only and
+/// text, never a typed round-trip: the engine layer's typed blueprint path handles native blueprints only and
 /// drops every comment, so a container blueprint or a commented one could not survive being parsed and
 /// re-rendered. What is read is exactly what is on disk.
 /// </summary>
@@ -201,7 +201,7 @@ public sealed record ValidateBlueprintRequest(string? Content);
 /// <param name="Name">The blueprint's <c>name</c> when <paramref name="Valid"/>, otherwise <c>null</c>.</param>
 /// <param name="DisplayName">The name a person would call the game by, when the blueprint declares one;
 /// <c>null</c> otherwise.</param>
-/// <param name="Errors">Why the text does not read as a blueprint, verbatim from kgsm-lib; empty when
+/// <param name="Errors">Why the text does not read as a blueprint, verbatim from the engine layer; empty when
 /// <paramref name="Valid"/>.</param>
 public sealed record BlueprintValidationDto(
     bool Valid,

@@ -8,7 +8,7 @@ using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Services.Auth;
 using TheKrystalShip.Api.Services.Library;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 
 
 
@@ -16,7 +16,7 @@ namespace TheKrystalShip.Api.Controllers;
 
 /// <summary>
 /// The installable-game catalog read surface (<c>reference/node-api.md library</c>, M8·a). A scrape of this
-/// host's kgsm blueprints (via kgsm-lib) joined with this host's cached RAWG.io cover/metadata, mapped to the
+/// host's kgsm blueprints (via the engine layer) joined with this host's cached RAWG.io cover/metadata, mapped to the
 /// honest <see cref="LibraryEntry"/> shape — no mutation (that is <c>POST /servers</c>, M8·b). The
 /// <c>GET /library</c> listing and the blueprint file reads take <c>kgsm:library.read</c>, every write
 /// <c>kgsm:blueprints.write</c>; the <c>/{id}/cover</c> + <c>/{id}/hero</c> image endpoints are
@@ -82,7 +82,7 @@ public sealed class LibraryController(
     //
     // Reads take kgsm:library.read, writes kgsm:blueprints.write.
     //
-    // Every path resolution, jail check, engine validation and byte write lives in kgsm-lib's
+    // Every path resolution, jail check, engine validation and byte write lives in the engine layer's
     // IBlueprintFiles behind IBlueprintFileService — this controller only maps outcomes to status codes
     // and shapes DTOs. No audit row is written here: kgsm emits blueprint.created/.updated/.removed for
     // these writes, so the trail arrives as an event echo like every other engine action. What the
@@ -327,7 +327,7 @@ public sealed class LibraryController(
         };
     }
 
-    // The blueprint file service is registered in lockstep with the kgsm-lib services (both gated on
+    // The blueprint file service is registered in lockstep with the engine layer services (both gated on
     // KgsmProvisioned — Startup.cs), so it is resolved lazily rather than constructor-injected: an
     // unprovisioned engine must degrade to a 503, not a DI construction failure. Same pattern as
     // ServerFilesController's IInstanceFileService lookup.

@@ -5,7 +5,7 @@ using TheKrystalShip.Api.Services.Leaves;
 using TheKrystalShip.Api.Services.Library;
 using TheKrystalShip.Api.Services.Players;
 using TheKrystalShip.KGSM.Core.Models;
-using TheKrystalShip.KGSM.Core.Models.Enums;
+using TheKrystalShip.KGSM.Api.Engine;
 using TheKrystalShip.KGSM.Dns.Member;
 using Snap = TheKrystalShip.KGSM.Monitor.Contracts;
 
@@ -428,7 +428,7 @@ public sealed class ServerAggregator
 
         return new Server(
             Id: id,
-            // The label, not the id. kgsm-lib resolves an instance with no label of its own to its id
+            // The label, not the id. the engine layer resolves an instance with no label of its own to its id
             // (including the offline-library case, where the config stating it cannot be read), so there
             // is nothing to coalesce here and nothing that could render as a nameless row.
             Name: instance.DisplayName,
@@ -436,7 +436,7 @@ public sealed class ServerAggregator
             Status: status,
             Version: version,
             // Null when the engine reported none — it omits `runtime` entirely for an instance whose
-            // library is not mounted, because the config naming it is on the disk that is gone. kgsm-lib
+            // library is not mounted, because the config naming it is on the disk that is gone. the engine layer
             // carries that as a null on its nullable enum, and the discard arm below is what keeps it one:
             // a supervision type nobody read has no name here. This IS a divergence from the frozen
             // native|container pair, taken on the rule that outranks it.
@@ -517,7 +517,7 @@ public sealed class ServerAggregator
         _ => null,
     };
 
-    // The operator-authored note, or null when the instance has no note. kgsm-lib decodes the body
+    // The operator-authored note, or null when the instance has no note. the engine layer decodes the body
     // (Instance.NoteBody); attribution is honest-null when the config carries none — a hand-edited
     // note renders without a fabricated author, and an unparseable timestamp is dropped rather than
     // guessed. internal so DomainPump's change-detection and the note controller share one rule.

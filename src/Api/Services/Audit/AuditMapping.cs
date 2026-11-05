@@ -269,7 +269,7 @@ public static class AuditMapping
 
     /// <summary>
     /// Map a kgsm moderation event (<c>player.kicked</c>/<c>.banned</c>/<c>.unbanned</c>,
-    /// kgsm-lib 2.1.0) to a <c>player.kick</c>/<c>player.ban</c>/<c>player.unban</c> row at
+    /// the engine layer 2.1.0) to a <c>player.kick</c>/<c>player.ban</c>/<c>player.unban</c> row at
     /// <see cref="AuditSeverity.Warning"/> — an operator removing someone is a notable act, unlike
     /// the informational presence pair.
     /// </summary>
@@ -318,7 +318,7 @@ public static class AuditMapping
         $"{verb} {(string.IsNullOrWhiteSpace(target) ? "a player" : target)} on {Display(instance)}";
 
     /// <summary>
-    /// Map a kgsm <c>config.changed</c> event (kgsm-lib 1.22.0) to a <c>config.set</c> row at
+    /// Map a kgsm <c>config.changed</c> event (the engine layer 1.22.0) to a <c>config.set</c> row at
     /// <see cref="AuditSeverity.Info"/>. The PATCH <c>/servers/{id}/config</c> path stamps actor+origin
     /// onto <c>SetInstanceConfigValue</c>, so this echo carries provenance off the envelope (handled
     /// unchanged by <see cref="ParseActor"/>/<see cref="NormalizeOrigin"/>) — engine-owned, no double-write.
@@ -386,7 +386,7 @@ public static class AuditMapping
             });
     }
 
-    // An instance with no label of its own reads as its id — the same substitution kgsm-lib's
+    // An instance with no label of its own reads as its id — the same substitution the engine layer's
     // Instance.DisplayName makes — so a cleared label is reported as what it now shows, never as blank.
     private static string Label(string? label, string instance) =>
         string.IsNullOrEmpty(label) ? Display(instance) : label;
@@ -412,7 +412,7 @@ public static class AuditMapping
     }
 
     /// <summary>
-    /// Map a kgsm <c>console.input.sent</c> event (kgsm-lib 1.24.0) to a <c>console.input</c> row at
+    /// Map a kgsm <c>console.input.sent</c> event (the engine layer 1.24.0) to a <c>console.input</c> row at
     /// <see cref="AuditSeverity.Info"/>. The POST <c>/servers/{id}/console</c> path stamps actor+origin
     /// onto <c>SendInput</c>, so this echo carries provenance off the envelope (handled unchanged by
     /// <see cref="ParseActor"/>/<see cref="NormalizeOrigin"/>) — engine-owned, no double-write. UNLIKE

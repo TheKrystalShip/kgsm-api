@@ -146,7 +146,7 @@ public sealed class FleetNotifications(
         if (ev.CatalogId != "player_join" || string.IsNullOrEmpty(ev.ServerId))
             return null;
 
-        return instances.Roster.TryGetValue(ev.ServerId!, out KGSM.Core.Models.Instance? instance)
+        return instances.Roster.TryGetValue(ev.ServerId!, out KGSM.Api.Engine.Instance? instance)
             ? Players.ModerationTargetResolver.Describe(instance)
             : null;
     }
