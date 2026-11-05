@@ -7,7 +7,7 @@
     "note": "Framework-dependent single-file today, which needs a matching .NET runtime on the host. Packaged builds publish --self-contained so a node needs nothing."
   },
   "commands": [
-    { "name": "kgsm",       "package": "kgsm",    "required": true, "probe": "kgsm --version",       "why": "every domain read and write goes through the engine via kgsm-lib" },
+    { "name": "kgsm",       "package": "kgsm",    "required": true, "probe": "kgsm --version",       "why": "every domain read and write reads from the engine core and runs the binary" },
     { "name": "systemctl",  "package": "systemd", "required": true, "probe": "systemctl --version",  "why": "reports leaf liveness on the services board and restarts a leaf after a config change" },
     { "name": "journalctl", "package": "systemd", "required": true, "probe": "journalctl --version", "why": "the host-logs page tails each leaf's journal" },
     { "name": "bash",       "package": "bash",    "required": true, "probe": "bash --version",       "why": "runs the engine's shell entrypoints" }

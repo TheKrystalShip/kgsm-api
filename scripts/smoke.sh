@@ -8,7 +8,7 @@
 #   M1·a (§4·a/§4·b): GET /hosts + /hosts/{id} (this host's capacity + capability block),
 #   the 404 envelope on an unknown host, and the honesty coupling — metrics 'operational'
 #   iff capacity is present, 'down' iff capacity is null (never a fabricated number).
-#   M1·b (§3): GET /servers + /servers/{id} (kgsm-lib domain+run-state ⋈ monitor metrics) —
+#   M1·b (§3): GET /servers + /servers/{id} (engine domain+run-state ⋈ monitor metrics) —
 #   the honest Server DTO, the 404 envelope, and the per-server metrics<->presence coupling.
 #   M2 (§3·b/§3·j): GET /api/v1/stream fetch-based SSE (protocol:
 #   src/Api/Realtime/CLAUDE.md) — the { topic, type, data } envelope, topics chosen at connect via
@@ -68,7 +68,7 @@ WD_SOCK="${SMOKE_WATCHDOG_SOCKET:-}"                                    # empty 
 # live firewall.
 FW_SOCK="${SMOKE_FIREWALL_SOCKET:-}"
 
-# M1·b engine wiring. kgsm-lib is base, not a leaf: point it at the canonical dev checkout so
+# M1·b engine wiring. the engine is base, not a leaf: point it at the engine binary so
 # GET /servers reads a real roster. Override with SMOKE_KGSM_PATH on another host.
 KGSM_PATH="${SMOKE_KGSM_PATH:-/usr/local/bin/kgsm}"
 # M5 event socket: a DEDICATED temp path the audit consumer binds — NEVER the shared default
@@ -350,7 +350,7 @@ req PATCH "/api/v1/hosts/${HOST_ID}" -H 'Content-Type: application/json' \
 [[ "$CODE" == 400 ]] && grep -q '"code":"bad_request"' <<<"$BODY" \
   && ok "PATCH /hosts/{id} over-length → 400 {error:bad_request}" || bad "PATCH over-length 400 (code=$CODE body=$BODY)"
 
-# --- M1·b: servers (kgsm-lib domain+run-state ⋈ monitor metrics) -----------
+# --- M1·b: servers (engine domain+run-state ⋈ monitor metrics) -----------
 echo "==> M1·b server checks — Phase A degrade (no monitor; kgsm=${KGSM_PATH})"
 
 # 13. GET /servers — honest DTO shape: stable keys, valid status/runtime enums, this host's id.
