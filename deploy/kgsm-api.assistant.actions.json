@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "component": "assistant",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "actions": [
     {
       "id": "chat",
@@ -16,6 +16,12 @@
       "effect": "read",
       "scope": "cluster",
       "self": true
+    },
+    {
+      "id": "images",
+      "title": "Draw pictures with the assistant",
+      "effect": "execute",
+      "scope": "cluster"
     }
   ]
 }

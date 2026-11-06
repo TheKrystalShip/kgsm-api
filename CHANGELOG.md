@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-11-06
+
+### Added — `assistant:images`, the action that lets a person draw with the assistant
+
+The node serves it under `assistant` beside `assistant:chat`. Unlike the other two it is not a self action: it enters
+the catalog unmapped, so only an Owner holds it until somebody files it into a role, and a role can lose it. The
+assistant plugin names it as the action a person's token must list for the routes and the tool that draw.
+
 ## [3.0.0] - 2026-11-05
 
 ### Added — the engine's settings are editable on the leaf-config contract

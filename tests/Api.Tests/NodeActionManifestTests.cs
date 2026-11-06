@@ -82,7 +82,7 @@ public sealed class NodeActionManifestTests : IDisposable
         Assert.DoesNotContain("\"self\":false", body);
     }
 
-    // The generated manifest of the assistant's two actions, as the build writes it into deploy/.
+    // The generated manifest of the assistant's actions, as the build writes it into deploy/.
     private static string AssistantManifest()
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
@@ -113,7 +113,7 @@ public sealed class NodeActionManifestTests : IDisposable
     }
 
     [Fact]
-    public async Task The_assistants_two_actions_are_served_under_assistant_with_no_anchors_directory()
+    public async Task The_assistants_actions_are_served_under_assistant_with_no_anchors_directory()
     {
         using HttpClient client = AssistantClient(anchorsDirectory: false);
 
@@ -122,8 +122,9 @@ public sealed class NodeActionManifestTests : IDisposable
 
         ActionManifest assistant = Assert.Single(document.Manifests);
         Assert.Equal("assistant", assistant.Component);
-        Assert.Equal(["chat", "conversations.read-any"], assistant.Actions!.Select(a => a.Id));
-        Assert.All(assistant.Actions!, a => Assert.True(a.Self));
+        Assert.Equal(["chat", "conversations.read-any", "images"], assistant.Actions!.Select(a => a.Id));
+        Assert.All(assistant.Actions!.Where(a => a.Id != "images"), a => Assert.True(a.Self));
+        Assert.NotEqual(true, assistant.Actions!.Single(a => a.Id == "images").Self);
     }
 
     [Fact]
@@ -135,6 +136,6 @@ public sealed class NodeActionManifestTests : IDisposable
             await client.GetStringAsync(NodeActionManifest.Path), AuthJson.Default.NodeActionManifest)!;
 
         ActionManifest assistant = Assert.Single(document.Manifests);
-        Assert.Equal(["chat", "conversations.read-any"], assistant.Actions!.Select(a => a.Id));
+        Assert.Equal(["chat", "conversations.read-any", "images"], assistant.Actions!.Select(a => a.Id));
     }
 }

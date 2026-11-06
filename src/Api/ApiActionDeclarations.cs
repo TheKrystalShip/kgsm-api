@@ -6,8 +6,8 @@ using TheKrystalShip.KGSM.ComponentConfig;
 // gates); the engine's and every leaf's actions are declared in their own manifests.
 //
 // The assistant plugin holds no manifest of its own: it is a plain plugin beside the panel, and the
-// actions it checks (`assistant:chat` on every route, `assistant:conversations.read-any` on the review
-// routes) are declared here, in a namespace of their own, so the node serves them under `assistant`.
+// actions it checks (`assistant:chat` on every route, `assistant:images` on the routes that draw,
+// `assistant:conversations.read-any` on the review routes) are declared here, in a namespace of their own, so the node serves them under `assistant`.
 
 [assembly: ExtraActionNamespace("assistant")]
 
@@ -28,4 +28,5 @@ using TheKrystalShip.KGSM.ComponentConfig;
 [assembly: Action(ActionIds.MembersRemove, "Remove members from the cluster", DeclaredEffect.Write, DeclaredScope.Cluster)]
 [assembly: Action(ActionIds.PushDevices, "Read your own notifications and register your push devices", DeclaredEffect.Write, DeclaredScope.Node, Self = true)]
 [assembly: Action("assistant:chat", "Talk to the assistant", DeclaredEffect.Execute, DeclaredScope.Cluster, Self = true)]
+[assembly: Action("assistant:images", "Draw pictures with the assistant", DeclaredEffect.Execute, DeclaredScope.Cluster)]
 [assembly: Action("assistant:conversations.read-any", "Read everyone's assistant conversations", DeclaredEffect.Read, DeclaredScope.Cluster, Self = true)]
