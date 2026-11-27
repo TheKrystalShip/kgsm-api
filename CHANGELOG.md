@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-11-27
+
+### Fixed — applying a setting reports the restart that happened
+
+Pins `TheKrystalShip.KGSM.ComponentSurface` 2.0.1, whose self-restart runs `systemctl` with SIGTERM ignored.
+The panel said a change was written and not in force when the restart had gone through.
+
 ## [3.1.0] - 2026-11-06
 
 ### Added — `assistant:images`, the action that lets a person draw with the assistant
