@@ -194,7 +194,9 @@ public sealed class KgsmAuditConsumer(
                 Origin: wrapper.Origin,
                 Hostname: wrapper.Hostname,
                 Data: wrapper.Data,
-                Producer: position.Producer);
+                Producer: position.Producer,
+                Conversation: wrapper.Conversation,
+                Attended: wrapper.Attended);
 
             if (EngineEventShaping.Shape(entry, options.HostId, memberLabels.Label) is { } record)
                 audit.PublishLive(record);
@@ -914,7 +916,7 @@ public sealed class KgsmAuditConsumer(
         PendingEnvelope pending = envelope.TakePending(logger);
         AuditRecord record = AuditMapping.WithProducerFacts(
             AuditMapping.ToRecordDirect(write, pending.Id!),
-            pending.Severity, pending.Outcome, pending.Summary);
+            pending.Severity, pending.Outcome, pending.Summary, pending.Conversation, pending.Attended);
         audit.PublishLive(record);
         return record;
     }

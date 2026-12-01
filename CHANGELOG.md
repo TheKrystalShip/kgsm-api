@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-01
+
+### Added — an assistant's action records its conversation and whether a person attended it (Api.Contracts 6.0.0-dev.4)
+
+A caller declares the assistant run it acts for with the request headers `Kgsm-Conversation` (a plain id of at most
+200 characters) and `Kgsm-Attended` (`true` or `false`), named in `AssistantRunHeaders`. One middleware holds them
+for the request and every job it starts; every engine call whose origin is `assistant` carries them as
+`--conversation` and `--attended`, and so does every line this API journals for such an action. An invalid value is
+dropped with a warning, never refused. `AuditRecord` gains `conversation` and `attended`, read off the journal line
+and set only on a row whose origin is `assistant`, on `GET /audit` and the live `audit` topic alike. A batch member
+runs from the batch worker and carries no run. Pins `TheKrystalShip.KGSM.Engine` 4.1.0 and
+`TheKrystalShip.KGSM.Journal` 3.2.0.
+
 ## [3.1.1] - 2026-11-27
 
 ### Fixed — applying a setting reports the restart that happened

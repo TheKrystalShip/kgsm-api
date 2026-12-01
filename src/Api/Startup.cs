@@ -25,6 +25,7 @@ using TheKrystalShip.KGSM.Cluster.Identity;
 using TheKrystalShip.KGSM.Cluster.Membership;
 using TheKrystalShip.KGSM.Cluster.Messaging;
 using TheKrystalShip.Api.Services.Commands;
+using TheKrystalShip.KGSM.Api.Engine;
 using TheKrystalShip.Api.Services.Files;
 using TheKrystalShip.Api.Services.Integrations;
 using TheKrystalShip.Api.Services.Notifications;
@@ -915,6 +916,9 @@ public class Startup(IConfiguration configuration)
         // design — the bundle (incl. the login page) must load before auth; the DATA stays [Authorize]-gated.
         if (serveSpa)
             app.UseStaticFiles();
+
+        // The assistant run a caller declares, held for the request and every job it starts.
+        app.UseMiddleware<AssistantRunMiddleware>();
 
         app.UseRouting();
         app.UseCors(CorsPolicy);

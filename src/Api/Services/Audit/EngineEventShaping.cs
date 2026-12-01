@@ -262,7 +262,8 @@ public static class EngineEventShaping
             ? AuditMapping.ToRecordDirect(write, item.Id)
             : GenericShape(item, hostId);
 
-        return AuditMapping.WithProducerFacts(record, item.Severity, item.Outcome, item.Summary);
+        return AuditMapping.WithProducerFacts(
+            record, item.Severity, item.Outcome, item.Summary, item.Conversation, item.Attended);
     }
 
     // Two operator actions each write more config keys than they are worth rows. A server note spans

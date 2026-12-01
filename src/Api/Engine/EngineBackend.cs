@@ -28,7 +28,17 @@ public sealed class EngineBackend(EngineReader reader, EngineCli cli) : IDisposa
 
     private const int ExitCodesFailure = TheKrystalShip.KGSM.Engine.Contracts.ExitCodes.Failure;
 
-    public static EngineCaller Caller(string? actor, string? origin) => new(actor, origin);
+    /// <summary>
+    /// Who a command runs for. An action whose origin is <c>assistant</c> also carries the assistant run the
+    /// request declared (<see cref="AssistantRun.Current"/>); any other origin carries none, since the engine
+    /// keeps a conversation and an attendance only beside that origin.
+    /// </summary>
+    public static EngineCaller Caller(string? actor, string? origin) =>
+        string.Equals(origin, AssistantOrigin, StringComparison.Ordinal) && AssistantRun.Current is { } run
+            ? new(actor, origin, run.Conversation, run.Attended)
+            : new(actor, origin);
+
+    private const string AssistantOrigin = TheKrystalShip.KGSM.Engine.Journal.Provenance.AssistantOrigin;
 
     public void Dispose() => Reader.Dispose();
 }

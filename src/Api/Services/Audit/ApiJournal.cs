@@ -1,4 +1,5 @@
 using System.Text.Json;
+using TheKrystalShip.KGSM.Api.Engine;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Services;
 
@@ -39,6 +40,12 @@ namespace TheKrystalShip.Api.Services.Audit;
 public sealed class ApiJournal(IEventJournalWriter writer, ILogger<ApiJournal> logger)
     : JournalRecorder(writer, logger)
 {
+    /// <summary>The conversation of the assistant run the request being served declared, if any.</summary>
+    protected override string? CurrentConversation => AssistantRun.Current?.Conversation;
+
+    /// <summary>Whether a person attends the assistant run the request being served declared, if it said.</summary>
+    protected override bool? CurrentAttended => AssistantRun.Current?.Attended;
+
     // ---- the types this producer owns ----------------------------------------------------------
 
     public const string ServiceConnectedEvent = "service.connected";

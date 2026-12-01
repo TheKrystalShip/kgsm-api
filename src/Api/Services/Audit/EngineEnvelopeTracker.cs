@@ -59,7 +59,8 @@ public sealed class EngineEnvelopeTracker
             _ => AuditId.ForLine(position.EventId, position.Segment, position.Offset),
         };
 
-        _pending = new PendingEnvelope(id, wrapper.Severity, wrapper.Outcome, wrapper.Summary);
+        _pending = new PendingEnvelope(
+            id, wrapper.Severity, wrapper.Outcome, wrapper.Summary, wrapper.Conversation, wrapper.Attended);
         return Task.CompletedTask;
     }
 
@@ -84,7 +85,7 @@ public sealed class EngineEnvelopeTracker
         logger.LogWarning(
             "Audit: no raw-handler id captured for this engine event — using fallback id {Id} "
             + "(realtime push / alert bridge only; never affects the persisted /audit history)", id);
-        return (pending ?? new PendingEnvelope(null, null, null, null)) with { Id = id };
+        return (pending ?? new PendingEnvelope(null, null, null, null, null, null)) with { Id = id };
     }
 }
 
@@ -94,4 +95,7 @@ public sealed class EngineEnvelopeTracker
 /// <param name="Severity">The weight the producer stamped, or null when it stamped none.</param>
 /// <param name="Outcome">How the producer said it went, or null.</param>
 /// <param name="Summary">The producer's own sentence, or null.</param>
-public sealed record PendingEnvelope(string? Id, string? Severity, string? Outcome, string? Summary);
+/// <param name="Conversation">The assistant conversation the line names, or null.</param>
+/// <param name="Attended">Whether a person attended the assistant run the line names, or null.</param>
+public sealed record PendingEnvelope(
+    string? Id, string? Severity, string? Outcome, string? Summary, string? Conversation, bool? Attended);

@@ -198,6 +198,6 @@ public sealed class EngineSettingsEditorTests : IDisposable
         public ValueTask<bool> AppendAsync(
             EventName eventType, JsonElement data, string? actor = null, string? origin = null,
             EventSeverity? severity = null, EventOutcome? outcome = null, string? summary = null,
-            CancellationToken token = default) => ValueTask.FromResult(true);
+            CancellationToken token = default, string? conversation = null, bool? attended = null) => ValueTask.FromResult(true);
     }
 }

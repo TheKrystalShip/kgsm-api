@@ -40,6 +40,15 @@ public sealed record AuditTarget(string Kind, string Id, string? Name);
 /// config key set are both routine and differ here, where an uninstall that worked and one that
 /// failed differ in weight. Additive, so a client that does not read it is unaffected.
 /// </param>
+/// <param name="Conversation">
+/// The assistant conversation the action came from, or <see langword="null"/>. Present only on a row whose
+/// origin is <c>assistant</c>. Additive.
+/// </param>
+/// <param name="Attended">
+/// Whether a person attended the assistant run that drove the action: <see langword="false"/> is an
+/// assistant acting on its own (a schedule, an event). <see langword="null"/> when the action did not come
+/// from an assistant run or its producer did not say. Additive.
+/// </param>
 public sealed record AuditRecord(
     string Id,
     DateTimeOffset Ts,
@@ -52,7 +61,23 @@ public sealed record AuditRecord(
     string? HostId,
     string Summary,
     IReadOnlyDictionary<string, string>? Meta,
-    string? Outcome = null);
+    string? Outcome = null,
+    string? Conversation = null,
+    bool? Attended = null);
+
+/// <summary>
+/// The request headers a caller declares the assistant run it acts for with (reference/node-api.md). Both
+/// are optional and stamped only on an action whose origin is <c>assistant</c>; an invalid value is
+/// dropped, never refused.
+/// </summary>
+public static class AssistantRunHeaders
+{
+    /// <summary>The assistant conversation the request comes from: a plain id of at most 200 characters.</summary>
+    public const string Conversation = "Kgsm-Conversation";
+
+    /// <summary>Whether a person attends the run: <c>true</c> or <c>false</c>.</summary>
+    public const string Attended = "Kgsm-Attended";
+}
 
 /// <summary>
 /// A keyset page of audit records (reference/node-api.md cursor pagination): <c>{ data, nextCursor }</c>,

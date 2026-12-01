@@ -807,21 +807,32 @@ public static class AuditMapping
     /// not be shown two different colours for it. The live path reads these off the envelope its typed
     /// handler never receives (<see cref="EngineEnvelopeTracker"/>).
     /// </para>
+    /// <para>
+    /// The assistant run (<paramref name="rawConversation"/>, <paramref name="rawAttended"/>) rides only on a
+    /// row whose origin is <c>assistant</c>, and a conversation id only when it is the plain id the envelope
+    /// allows, the same rule every writer applies.
+    /// </para>
     /// </remarks>
     public static AuditRecord WithProducerFacts(
-        AuditRecord record, string? rawSeverity, string? rawOutcome, string? rawSummary)
+        AuditRecord record, string? rawSeverity, string? rawOutcome, string? rawSummary,
+        string? rawConversation = null, bool? rawAttended = null)
     {
         string? severity = Normalize(rawSeverity, AuditSeverities.All);
         string? outcome = Normalize(rawOutcome, AuditOutcomes.All);
         string? summary = string.IsNullOrWhiteSpace(rawSummary) ? null : rawSummary;
+        bool assistant = record.Origin == AuditOrigin.Assistant;
+        string? conversation = assistant ? TheKrystalShip.KGSM.Engine.Journal.Provenance.NormalizeConversation(rawConversation) : null;
+        bool? attended = assistant ? rawAttended : null;
 
-        if (severity is null && outcome is null && summary is null) return record;
+        if (severity is null && outcome is null && summary is null && conversation is null && attended is null) return record;
 
         return record with
         {
             Severity = severity ?? record.Severity,
             Outcome = outcome ?? record.Outcome,
             Summary = summary ?? record.Summary,
+            Conversation = conversation,
+            Attended = attended,
         };
     }
 
