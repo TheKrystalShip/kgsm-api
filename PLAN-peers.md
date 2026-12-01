@@ -214,7 +214,7 @@ The SPA calls any member with that bearer:
 The assistant uses no node-to-node path. It reads the entry node's roster (`GET /members/roster`) with the
 person's token and calls each node at its `clientUrl` with the same token, so every node evaluates the person
 itself and no service token acts for them. A node that does not answer is named in the answer, never left
-out of it. Canon: `../kgsm-docs/systems/assistant/kgsm-plugin.md`.
+out of it. Canon: `../kgsm-docs/systems/assistant/kgsm-agent.md`.
 
 ---
 

@@ -13,7 +13,7 @@
 >
 > Companion docs: `../kgsm-docs/architecture/README.md` (topology, invariants, ownership),
 > `../kgsm-docs/reference/node-api.md` (the external surface),
-> `../kgsm-docs/systems/assistant/kgsm-plugin.md` (the assistant's tool catalog).
+> `../kgsm-docs/systems/assistant/kgsm-agent.md` (the assistant's tool catalog).
 
 ---
 
@@ -450,7 +450,7 @@ migrated WebSocket→SSE 2026-07-02, protocol in `src/Api/Realtime/CLAUDE.md`; f
   relays no turn and holds no capability for it. The panel finds the assistant through the cluster's
   capability assignments and the address its member states. The assistant accepts the cluster's
   access tokens itself and takes what a person may do from the token's actions,
-  under its own `assistant:*` actions.
+  under its own `kgsm:assistant.use` action and the actions of the tools it calls.
 
 ### M8 — Install · library · cover art · settings/integrations  ·  `partial`
 - **Goal:** the create operation + the config surfaces.
