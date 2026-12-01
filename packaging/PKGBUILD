@@ -79,10 +79,6 @@ package() {
     install -Dm644 "${repo}/deploy/kgsm-api.leaf.actions.json" \
         "${pkgdir}/var/lib/kgsm/leaves/actions/api.json"
 
-    # The assistant plugin's actions, declared by this API under their own namespace.
-    install -Dm644 "${repo}/deploy/kgsm-api.assistant.actions.json" \
-        "${pkgdir}/var/lib/kgsm/leaves/actions/assistant.json"
-
     # The RUNTIME polkit grant — what lets the running service restart a leaf after a config change.
     # Unlike the 48-*-deploy grants, which exist only so a human can deploy without a password and
     # have no place on a node, this one is part of the product. Rendered here with the packaged

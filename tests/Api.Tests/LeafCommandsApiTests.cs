@@ -59,11 +59,11 @@ public sealed class LeafCommandsApiTests
           "leaf": "assistant",
           "surface": "chat",
           "commands": [
-            { "name": "compact", "description": "Summarize this conversation", "action": "assistant:chat",
+            { "name": "compact", "description": "Summarize this conversation", "action": "kgsm:assistant.use",
               "mutates": true, "options": [] },
             {
               "name": "autorun", "description": "Whether actions run without confirmation",
-              "action": "assistant:autorun", "mutates": true,
+              "action": "kgsm:assistant.review", "mutates": true,
               "options": [
                 { "name": "state", "description": "Whether auto-run is on.",
                   "type": "string", "required": false, "autocomplete": true, "values": ["on", "off"] }
@@ -91,7 +91,7 @@ public sealed class LeafCommandsApiTests
         Assert.False(body.TryGetProperty("gates", out _));
         JsonElement[] commands = [.. body.GetProperty("commands").EnumerateArray()];
         Assert.Equal(
-            [("compact", "assistant:chat"), ("autorun", "assistant:autorun")],
+            [("compact", "kgsm:assistant.use"), ("autorun", "kgsm:assistant.review")],
             commands.Select(c => (c.GetProperty("name").GetString(), c.GetProperty("action").GetString())));
 
         JsonElement option = commands.Single(c => c.GetProperty("name").GetString() == "autorun")

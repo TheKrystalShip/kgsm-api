@@ -82,27 +82,21 @@ public sealed class NodeActionManifestTests : IDisposable
         Assert.DoesNotContain("\"self\":false", body);
     }
 
-    // The generated manifest of the assistant's actions, as the build writes it into deploy/.
-    private static string AssistantManifest()
-    {
-        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            string path = Path.Combine(dir.FullName, "deploy", "kgsm-api.assistant.actions.json");
-            if (File.Exists(path))
-                return File.ReadAllText(path);
-        }
+    // A component's manifest, as its build writes it, in a namespace both directories declare.
+    private const string WidgetManifest = """
+        {"schemaVersion":1,"component":"widget","version":"1.0.0","actions":[
+          {"id":"use","title":"Use widgets","effect":"execute","scope":"node"},
+          {"id":"view","title":"View widgets","effect":"read","scope":"node","self":true}]}
+        """;
 
-        throw new FileNotFoundException("deploy/kgsm-api.assistant.actions.json");
-    }
-
-    private HttpClient AssistantClient(bool anchorsDirectory)
+    private HttpClient WidgetClient(bool anchorsDirectory)
     {
         string leaves = Path.Combine(_root, "leaves", "actions");
         Directory.CreateDirectory(leaves);
-        File.WriteAllText(Path.Combine(leaves, "assistant.json"), AssistantManifest());
+        File.WriteAllText(Path.Combine(leaves, "widget.json"), WidgetManifest);
 
         if (anchorsDirectory)
-            Install("anchors", "assistant.json", "assistant", """{"id":"legacy","title":"Old","effect":"read","scope":"cluster"}""");
+            Install("anchors", "widget.json", "widget", """{"id":"legacy","title":"Old","effect":"read","scope":"cluster"}""");
 
         return new AuthTestFactory().WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -113,29 +107,29 @@ public sealed class NodeActionManifestTests : IDisposable
     }
 
     [Fact]
-    public async Task The_assistants_actions_are_served_under_assistant_with_no_anchors_directory()
+    public async Task A_leafs_actions_are_served_under_its_namespace_with_no_anchors_directory()
     {
-        using HttpClient client = AssistantClient(anchorsDirectory: false);
+        using HttpClient client = WidgetClient(anchorsDirectory: false);
 
         NodeActionManifest document = JsonSerializer.Deserialize(
             await client.GetStringAsync(NodeActionManifest.Path), AuthJson.Default.NodeActionManifest)!;
 
-        ActionManifest assistant = Assert.Single(document.Manifests);
-        Assert.Equal("assistant", assistant.Component);
-        Assert.Equal(["chat", "conversations.read-any", "images"], assistant.Actions!.Select(a => a.Id));
-        Assert.All(assistant.Actions!.Where(a => a.Id != "images"), a => Assert.True(a.Self));
-        Assert.NotEqual(true, assistant.Actions!.Single(a => a.Id == "images").Self);
+        ActionManifest widget = Assert.Single(document.Manifests);
+        Assert.Equal("widget", widget.Component);
+        Assert.Equal(["use", "view"], widget.Actions!.Select(a => a.Id));
+        Assert.NotEqual(true, widget.Actions!.Single(a => a.Id == "use").Self);
+        Assert.True(widget.Actions!.Single(a => a.Id == "view").Self);
     }
 
     [Fact]
-    public async Task A_namespace_is_served_once_and_this_apis_declaration_wins_over_an_anchors()
+    public async Task A_namespace_is_served_once_and_the_leaves_declaration_wins_over_an_anchors()
     {
-        using HttpClient client = AssistantClient(anchorsDirectory: true);
+        using HttpClient client = WidgetClient(anchorsDirectory: true);
 
         NodeActionManifest document = JsonSerializer.Deserialize(
             await client.GetStringAsync(NodeActionManifest.Path), AuthJson.Default.NodeActionManifest)!;
 
-        ActionManifest assistant = Assert.Single(document.Manifests);
-        Assert.Equal(["chat", "conversations.read-any", "images"], assistant.Actions!.Select(a => a.Id));
+        ActionManifest widget = Assert.Single(document.Manifests);
+        Assert.Equal(["use", "view"], widget.Actions!.Select(a => a.Id));
     }
 }

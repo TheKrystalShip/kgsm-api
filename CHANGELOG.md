@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-01
+
+### Removed
+- The `assistant` action namespace and its actions `assistant:chat`, `assistant:images` and
+  `assistant:conversations.read-any`. The engine declares `kgsm:assistant.use` and `kgsm:assistant.review`, and the
+  generated `deploy/kgsm-api.assistant.actions.json` and its install step are gone.
+
 ## [3.2.0] - 2026-12-01
 
 ### Added — an assistant's action records its conversation and whether a person attended it (Api.Contracts 6.0.0-dev.4)

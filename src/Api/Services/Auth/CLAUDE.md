@@ -71,8 +71,7 @@ replicated here. The authority for the model is `../../../../../kgsm-docs/system
   engine's, every leaf's and every co-located anchor's manifests, one per component, flattened to the
   application format (scope `cluster`, no requirements), without the provider's own `auth:*`.
   A namespace is served once: when two directories hold a manifest for it, the leaves' wins over an
-  anchor's. This API declares the `assistant` namespace's actions beside its own
-  (`deploy/kgsm-api.assistant.actions.json`, installed by the deploy as `actions/assistant.json`).
+  anchor's.
 - **There is no `/auth` path here at all.** A surface finds the provider from the protected-resource
   document above; an `/auth/*` request is an ordinary `404`, never the SPA's HTML.
 - **CORS admits the origins in `Api__CorsOrigins`**, without credentials. A host with auth disabled admits
