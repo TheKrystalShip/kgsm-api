@@ -7,6 +7,7 @@ using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Data;
 using TheKrystalShip.Api.Realtime;
 using TheKrystalShip.Api.Services.Commands;
+using TheKrystalShip.KGSM.Api.Engine;
 
 namespace TheKrystalShip.Api.Tests;
 
@@ -140,6 +141,64 @@ public sealed class BatchWorkerTests
             Assert.Equal(1, view.Counts.Failed);
             // The engine's real detail, kept as it was given rather than summarised into "failed".
             Assert.Equal("kgsm: exit 1", view.Members.Single(m => m.ServerId == "srv-2").Error);
+        }
+        finally
+        {
+            executor.ReleaseAll();
+            await worker.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task EveryMember_RunsUnderTheCallersAssistantRun()
+    {
+        Harness h = Harness.New();
+        await h.SeedBatchAsync("b1", CommandVerb.Update, 3, origin: "assistant", conversation: "conv-9", attended: false);
+
+        var executor = new BlockingExecutor(h.Registry);
+        BatchWorker worker = h.Worker(executor);
+
+        await worker.StartAsync(CancellationToken.None);
+        try
+        {
+            await executor.WaitForConcurrentAsync(2);
+            executor.ReleaseAll();
+            await h.WaitForSettledAsync("b1");
+
+            // The worker runs each member outside the request that asked for the batch, so the run has
+            // to come from what the batch stored. Every member, not only the first.
+            Assert.Equal(3, executor.Runs.Count);
+            Assert.All(executor.Runs, r =>
+            {
+                Assert.Equal("assistant", r.Origin);
+                Assert.Equal(new AssistantRun("conv-9", false), r.Run);
+            });
+        }
+        finally
+        {
+            executor.ReleaseAll();
+            await worker.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task AMember_OfABatchNoAssistantAskedFor_RunsUnderNoRun()
+    {
+        Harness h = Harness.New();
+        await h.SeedBatchAsync("b1", CommandVerb.Stop, 2);
+
+        var executor = new BlockingExecutor(h.Registry);
+        BatchWorker worker = h.Worker(executor);
+
+        await worker.StartAsync(CancellationToken.None);
+        try
+        {
+            await executor.WaitForConcurrentAsync(2);
+            executor.ReleaseAll();
+            await h.WaitForSettledAsync("b1");
+
+            Assert.Equal(2, executor.Runs.Count);
+            Assert.All(executor.Runs, r => Assert.Null(r.Run));
         }
         finally
         {
@@ -295,15 +354,19 @@ public sealed class BatchWorkerTests
         public BatchWorker Worker(ICommandExecutor executor) =>
             new(Store, Registry, executor, Hub, NullLogger<BatchWorker>.Instance);
 
-        public Task SeedBatchAsync(string batchId, string verb, int members, bool force = false) =>
+        public Task SeedBatchAsync(
+            string batchId, string verb, int members, bool force = false,
+            string origin = "ui", string? conversation = null, bool? attended = null) =>
             Store.CreateAsync(
                 new BatchEntity
                 {
                     Id = batchId,
                     Verb = verb,
                     State = BatchState.Active,
-                    Origin = "ui",
+                    Origin = origin,
                     Force = force,
+                    Conversation = conversation,
+                    Attended = attended,
                     CreatedAt = DateTimeOffset.UtcNow,
                 },
                 Enumerable.Range(1, members).Select(i => new BatchMemberEntity
@@ -352,6 +415,9 @@ public sealed class BatchWorkerTests
         public int TotalRun { get; private set; }
         public List<string> Ran { get; } = [];
 
+        /// <summary>The origin and the ambient assistant run each member was dispatched under.</summary>
+        public List<(string? Origin, AssistantRun? Run)> Runs { get; } = [];
+
         public async Task<int?> RunAsync(Job job, string? actor = null, string? origin = null, bool force = false)
         {
             lock (_sync)
@@ -361,6 +427,7 @@ public sealed class BatchWorkerTests
                 TotalRun++;
                 Ran.Add(job.ServerId);
                 Dispatched.Add((job.ServerId, force));
+                Runs.Add((origin, AssistantRun.Current));
             }
 
             await _gate.Task.ConfigureAwait(false);

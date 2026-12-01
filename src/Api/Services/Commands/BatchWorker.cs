@@ -1,5 +1,6 @@
 using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Realtime;
+using TheKrystalShip.KGSM.Api.Engine;
 
 namespace TheKrystalShip.Api.Services.Commands;
 
@@ -214,6 +215,12 @@ public sealed class BatchWorker(
     {
         string state = BatchMemberState.Failed;
         string? error = null;
+        // The member runs as if its caller had asked for it alone: the batch's assistant run is the
+        // ambient run for this member's engine call and the API's own lines, and is put back after.
+        AssistantRun? previous = AssistantRun.Current;
+        AssistantRun.Current = m.Conversation is null && m.Attended is null
+            ? null
+            : new AssistantRun(m.Conversation, m.Attended);
         try
         {
             int? exitCode = await runner.RunAsync(job, m.Actor, m.Origin, m.Force).ConfigureAwait(false);
@@ -250,6 +257,7 @@ public sealed class BatchWorker(
         }
         finally
         {
+            AssistantRun.Current = previous;
             try
             {
                 await store.SetMemberStateAsync(m.BatchId, m.ServerId, state, error).ConfigureAwait(false);

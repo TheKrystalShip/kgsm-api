@@ -10,6 +10,8 @@ using TheKrystalShip.Api.Services.Auth;
 using TheKrystalShip.Api.Services.Commands;
 using TheKrystalShip.KGSM.Core.Interfaces;
 using TheKrystalShip.KGSM.Core.Models;
+using TheKrystalShip.KGSM.Api.Engine;
+using TheKrystalShip.KGSM.Engine.Contracts.Invocation;
 
 namespace TheKrystalShip.Api.Controllers;
 
@@ -305,6 +307,9 @@ public sealed class ServersController(
 
         // A batch with nothing to do is settled on arrival — there is no member that could still move,
         // and marking it active would leave the worker a row it can never close.
+        // The assistant's run rides with the batch, only beside origin assistant, so every member is
+        // stamped as if the caller had asked for it alone.
+        EngineCaller caller = EngineBackend.Caller(actor, origin);
         var batch = new BatchEntity
         {
             Id = batchId,
@@ -314,6 +319,8 @@ public sealed class ServersController(
             Actor = actor,
             Origin = origin,
             Force = force,
+            Conversation = caller.Conversation,
+            Attended = caller.Attended,
             CreatedAt = now,
             SettledAt = admitted.Count > 0 ? null : now,
         };

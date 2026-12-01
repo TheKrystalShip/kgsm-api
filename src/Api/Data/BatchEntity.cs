@@ -49,6 +49,19 @@ public sealed class BatchEntity
     /// </remarks>
     public bool Force { get; set; }
 
+    /// <summary>
+    /// The assistant conversation the batch was asked for, when its origin is <c>assistant</c>.
+    /// </summary>
+    /// <remarks>
+    /// Stored for the same reason as <see cref="Force"/>: the worker reaches each member long after the
+    /// request that carried the run is gone, and every member is stamped as if the caller had asked for
+    /// it alone.
+    /// </remarks>
+    public string? Conversation { get; set; }
+
+    /// <summary>Whether a person attended the assistant run that asked for the batch, or null.</summary>
+    public bool? Attended { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>When the last member reached a terminal state. Null while the batch is active.</summary>

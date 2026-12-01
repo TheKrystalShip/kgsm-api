@@ -198,7 +198,7 @@ public sealed class LeafRegistry : IHostedService
         }
     }
 
-    private static async Task<bool> ColumnExistsAsync(AppDbContext db, string table, string column, CancellationToken ct)
+    internal static async Task<bool> ColumnExistsAsync(AppDbContext db, string table, string column, CancellationToken ct)
     {
         System.Data.Common.DbConnection conn = db.Database.GetDbConnection();
         if (conn.State != System.Data.ConnectionState.Open)

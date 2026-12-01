@@ -16,7 +16,7 @@
          automatically by the SetSourceRevisionId target below, so the assembly's InformationalVersion becomes
          e.g. "0.1.0+ab12cd34ef56". The route version stays "v1" (ApiInfo.ApiVersion) — a separate axis. Bump
          this as real releases happen; v1.0 is the PLAN's milestone target, not yet reached. -->
-    <Version>3.3.0</Version>
+    <Version>3.4.0</Version>
 
     <!-- Standard JIT (no Native AOT) — deliberate trade for long-term maintainability:
          it unlocks the conventional MVC controllers + EF Core stack, which AOT forbids.
@@ -123,10 +123,10 @@
     <PackageReference Include="TheKrystalShip.KGSM.Journal" Version="3.2.0" />
 
     <!-- The watchdog's control surface: wire types and the typed client. -->
-    <PackageReference Include="TheKrystalShip.KGSM.Watchdog.Client" Version="1.0.0" />
+    <PackageReference Include="TheKrystalShip.KGSM.Watchdog.Client" Version="2.0.0" />
 
     <!-- The host-firewall authority's contract and typed client. -->
-    <PackageReference Include="TheKrystalShip.KGSM.Firewall.Contracts" Version="1.5.0" />
+    <PackageReference Include="TheKrystalShip.KGSM.Firewall.Contracts" Version="1.6.0" />
 
     <!-- Admits a person on the access token of the OpenID Connect provider named by Sessions__Issuer: the
          token is checked against the provider's published keys, and what the person may do is the

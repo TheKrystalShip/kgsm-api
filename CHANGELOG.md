@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-01
+
+### Added — a batch runs every member under its caller's provenance
+
+A batch stores its caller's actor, origin and, for an assistant's request, the conversation and whether a person
+attended it (`batches.Conversation` and `batches.Attended`, added to an existing table on startup). The worker runs
+each member under the stored run, so the engine call and the API's own lines for that member name the conversation
+that asked for the batch. A batch asked for before the run was stored has null in both.
+
+### Changed — the watchdog and firewall clients
+
+The API pins `TheKrystalShip.KGSM.Watchdog.Client` 2.0.0 and `TheKrystalShip.KGSM.Firewall.Contracts` 1.6.0, which
+carry the run to the lines the daemons journal.
+
 ## [3.3.0] - 2026-12-01
 
 ### Removed

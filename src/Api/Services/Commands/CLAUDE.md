@@ -37,6 +37,11 @@ the `jobs` SSE topic (`job.patch`) → verify (`server.patch` on settle)**. The 
   → no double-write). `CommandRunner.Start(job, actor, origin)` threads them; `ServersController` derives
   `actor` from the JWT (`AuditPrincipal`) and validates `origin` (`ui|assistant|discord|api`, default `api`;
   `system` rejected). Don't add an `AuditService` call here **for lifecycle verbs**.
+- **A batch carries its caller's provenance to every member.** `BatchEntity` stores actor, origin and, for an
+  assistant's request, `Conversation` and `Attended` (from `EngineBackend.Caller`, so only beside origin
+  `assistant`). `BatchWorker` runs each member after the request is gone, so it sets `AssistantRun.Current` from the
+  stored run around the member's `RunAsync` and puts it back after; the engine call and the API's own lines for that
+  member are then stamped as if the caller had asked for it alone.
 - **The outcome with no echo IS recorded, to the API's own journal.** A verb that fails or is refused
   exits non-zero and emits nothing, and a batch member cancelled in the queue never reaches the engine —
   so `CommandRunner`'s `finally` writes `command.failed`/`command.refused` through `ApiJournal`, and the

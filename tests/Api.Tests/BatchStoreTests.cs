@@ -54,6 +54,58 @@ public sealed class BatchStoreTests
     }
 
     [Fact]
+    public async Task PendingMembers_CarryTheAssistantRun()
+    {
+        BatchStore store = NewStore();
+        BatchEntity batch = Batch("b1", CommandVerb.Update, DateTimeOffset.UtcNow);
+        batch.Origin = "assistant";
+        batch.Conversation = "conv-4";
+        batch.Attended = true;
+        await store.CreateAsync(batch, [Member("b1", "srv-a", 1)]);
+
+        PendingMember m = Assert.Single(await store.GetPendingAsync());
+
+        Assert.Equal(("conv-4", (bool?)true), (m.Conversation, m.Attended));
+    }
+
+    [Fact]
+    public async Task ABatchesTableFromBeforeTheRun_GainsTheColumns_AndItsRowsReadAsNoRun()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"batchstoretest-{Guid.NewGuid():N}.db");
+        ServiceProvider provider = new ServiceCollection()
+            .AddDbContext<AppDbContext>(o => o.UseSqlite($"Data Source={dbPath}"))
+            .BuildServiceProvider();
+        using (IServiceScope scope = provider.CreateScope())
+        {
+            AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                CREATE TABLE batches (
+                    "Id" TEXT NOT NULL CONSTRAINT "PK_batches" PRIMARY KEY, "RunId" TEXT NULL, "Verb" TEXT NOT NULL,
+                    "State" TEXT NOT NULL, "Actor" TEXT NULL, "Origin" TEXT NOT NULL, "CreatedAt" INTEGER NOT NULL,
+                    "SettledAt" INTEGER NULL, "Force" INTEGER NOT NULL DEFAULT 0);
+                """);
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO batches ("Id", "Verb", "State", "Origin", "CreatedAt") VALUES ('b_old', 'stop', 'active', 'ui', 0);
+                """);
+        }
+        var store = new BatchStore(provider.GetRequiredService<IServiceScopeFactory>());
+
+        await store.CreateAsync(
+            new BatchEntity
+            {
+                Id = "b_new", Verb = CommandVerb.Stop, State = BatchState.Active, Origin = "assistant",
+                Conversation = "conv-5", Attended = false, CreatedAt = DateTimeOffset.UtcNow,
+            },
+            [Member("b_new", "srv-a", 1)]);
+
+        PendingMember m = Assert.Single(await store.GetPendingAsync());
+        Assert.Equal(("conv-5", (bool?)false), (m.Conversation, m.Attended));
+        Assert.NotNull(await store.GetAsync("b_old"));
+    }
+
+    [Fact]
     public async Task RefusedMembers_AreNeverPendingWork()
     {
         BatchStore store = NewStore();

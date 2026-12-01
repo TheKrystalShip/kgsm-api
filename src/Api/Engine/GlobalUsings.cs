@@ -14,3 +14,4 @@ global using WatchdogUpnpList = TheKrystalShip.KGSM.Watchdog.Model.UpnpListResul
 global using WatchdogUpnpMapping = TheKrystalShip.KGSM.Watchdog.Model.UpnpMapping;
 global using WatchdogInstancePresence = TheKrystalShip.KGSM.Watchdog.Model.InstancePresence;
 global using WatchdogPlayer = TheKrystalShip.KGSM.Watchdog.Model.PlayerSession;
+global using WatchdogCaller = TheKrystalShip.KGSM.Watchdog.Model.WatchdogCaller;

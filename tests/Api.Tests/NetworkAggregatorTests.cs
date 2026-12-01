@@ -278,9 +278,9 @@ public sealed class NetworkAggregatorTests
 
         // The mutating half carries the caller's actor/origin, which the authority repeats onto the
         // edge it records. This aggregator only reads, so both stay unimplemented.
-        public Task<FirewallActionResult> EnsureOpenAsync(string instanceName, IReadOnlyList<PortDto> ports, string? actor = null, string? origin = null, CancellationToken cancellationToken = default) =>
+        public Task<FirewallActionResult> EnsureOpenAsync(string instanceName, IReadOnlyList<PortDto> ports, string? actor = null, string? origin = null, string? conversation = null, bool? attended = null, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
-        public Task<FirewallActionResult> RemoveAsync(string instanceName, string? actor = null, string? origin = null, CancellationToken cancellationToken = default) =>
+        public Task<FirewallActionResult> RemoveAsync(string instanceName, string? actor = null, string? origin = null, string? conversation = null, bool? attended = null, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
         public Task<FirewallBackendInfo> BackendAsync(CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();

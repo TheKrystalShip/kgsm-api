@@ -655,20 +655,20 @@ public sealed class ServerSettingsTests
         public Task<WatchdogActionResult> SetCpuPriorityAsync(string instanceName, string priority, CancellationToken cancellationToken = default) =>
             Task.FromResult(new WatchdogActionResult(instanceName, true, $"cpu.weight applied ({priority})"));
 
-        public Task<WatchdogActionResult> RestartAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new WatchdogActionResult(instanceName, true, $"restarted (origin={origin})"));
+        public Task<WatchdogActionResult> RestartAsync(string instanceName, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new WatchdogActionResult(instanceName, true, $"restarted (origin={caller?.Origin})"));
 
         public Task<bool> IsReadyAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
 
         // --- unused by the settings path: honest NotImplemented (never silently fabricate) ---
         public Task<WatchdogReadyState?> GetReadyAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<WatchdogActionResult> StartAsync(string instance, bool force = false, string? origin = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogActionResult> StartAsync(string instance, bool force = false, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<WatchdogHealth> HealthAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<WatchdogVersionInfo> VersionAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<MemoryGateState?> MemoryGateAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<WatchdogActionResult> StopAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<WatchdogActionResult> BeginMaintenanceAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<WatchdogActionResult> EndMaintenanceAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogActionResult> StopAsync(string instanceName, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogActionResult> BeginMaintenanceAsync(string instanceName, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<WatchdogActionResult> EndMaintenanceAsync(string instanceName, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<WatchdogActionResult> ForgetAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<WatchdogInstanceState?> StatusAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<IReadOnlyList<WatchdogInstanceState>> ListAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TheKrystalShip.Api.Contracts;
 using TheKrystalShip.Api.Data;
+using TheKrystalShip.Api.Services.Leaves;
 
 namespace TheKrystalShip.Api.Services.Commands;
 
@@ -47,9 +48,24 @@ public sealed class BatchStore(IServiceScopeFactory scopeFactory)
                     "Origin" TEXT NOT NULL,
                     "CreatedAt" INTEGER NOT NULL,
                     "SettledAt" INTEGER NULL,
-                    "Force" INTEGER NOT NULL DEFAULT 0
+                    "Force" INTEGER NOT NULL DEFAULT 0,
+                    "Conversation" TEXT NULL,
+                    "Attended" INTEGER NULL
                 );
                 """, ct).ConfigureAwait(false);
+            // A host whose batches table predates the assistant's run has neither column. SQLite has no
+            // ADD COLUMN IF NOT EXISTS, so ask first. Null is the truth for a batch asked for before the
+            // run was recorded.
+            if (!await LeafRegistry.ColumnExistsAsync(db, "batches", nameof(BatchEntity.Conversation), ct).ConfigureAwait(false))
+            {
+                await db.Database.ExecuteSqlRawAsync(
+                    """ALTER TABLE batches ADD COLUMN "Conversation" TEXT NULL;""", ct).ConfigureAwait(false);
+            }
+            if (!await LeafRegistry.ColumnExistsAsync(db, "batches", nameof(BatchEntity.Attended), ct).ConfigureAwait(false))
+            {
+                await db.Database.ExecuteSqlRawAsync(
+                    """ALTER TABLE batches ADD COLUMN "Attended" INTEGER NULL;""", ct).ConfigureAwait(false);
+            }
             await db.Database.ExecuteSqlRawAsync(
                 """
                 CREATE TABLE IF NOT EXISTS batch_members (
@@ -191,7 +207,8 @@ public sealed class BatchStore(IServiceScopeFactory scopeFactory)
             where m.State == BatchMemberState.Pending
             orderby b.CreatedAt, m.Position
             select new PendingMember(
-                m.BatchId, m.ServerId, m.JobId, m.Position, b.Verb, b.Actor, b.Origin, b.Force, b.CreatedAt))
+                m.BatchId, m.ServerId, m.JobId, m.Position, b.Verb, b.Actor, b.Origin, b.Force, b.CreatedAt,
+                b.Conversation, b.Attended))
             .ToListAsync(ct).ConfigureAwait(false);
     }
 
@@ -210,7 +227,8 @@ public sealed class BatchStore(IServiceScopeFactory scopeFactory)
             where m.State == BatchMemberState.Running
             orderby b.CreatedAt, m.Position
             select new PendingMember(
-                m.BatchId, m.ServerId, m.JobId, m.Position, b.Verb, b.Actor, b.Origin, b.Force, b.CreatedAt))
+                m.BatchId, m.ServerId, m.JobId, m.Position, b.Verb, b.Actor, b.Origin, b.Force, b.CreatedAt,
+                b.Conversation, b.Attended))
             .ToListAsync(ct).ConfigureAwait(false);
     }
 
@@ -327,4 +345,6 @@ public sealed record PendingMember(
     string? Actor,
     string Origin,
     bool Force,
-    DateTimeOffset BatchCreatedAt);
+    DateTimeOffset BatchCreatedAt,
+    string? Conversation = null,
+    bool? Attended = null);

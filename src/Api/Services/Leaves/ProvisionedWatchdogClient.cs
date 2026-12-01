@@ -81,16 +81,16 @@ public sealed class ProvisionedWatchdogClient : IWatchdogClient
         Target.VersionAsync(cancellationToken);
 
     public Task<WatchdogActionResult> StartAsync(
-        string instance, bool force = false, string? origin = null, CancellationToken cancellationToken = default) =>
-        Target.StartAsync(instance, force, origin, cancellationToken);
+        string instance, bool force = false, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) =>
+        Target.StartAsync(instance, force, caller, cancellationToken);
 
     public Task<WatchdogActionResult> StopAsync(
-        string instance, string? origin = null, CancellationToken cancellationToken = default) =>
-        Target.StopAsync(instance, origin, cancellationToken);
+        string instance, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) =>
+        Target.StopAsync(instance, caller, cancellationToken);
 
     public Task<WatchdogActionResult> RestartAsync(
-        string instance, string? origin = null, CancellationToken cancellationToken = default) =>
-        Target.RestartAsync(instance, origin, cancellationToken);
+        string instance, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) =>
+        Target.RestartAsync(instance, caller, cancellationToken);
 
     public Task<WatchdogActionResult> EnableAsync(string instance, CancellationToken cancellationToken = default) =>
         Target.EnableAsync(instance, cancellationToken);
@@ -106,12 +106,12 @@ public sealed class ProvisionedWatchdogClient : IWatchdogClient
         Target.SetCpuPriorityAsync(instance, priority, cancellationToken);
 
     public Task<WatchdogActionResult> BeginMaintenanceAsync(
-        string instance, string? origin = null, CancellationToken cancellationToken = default) =>
-        Target.BeginMaintenanceAsync(instance, origin, cancellationToken);
+        string instance, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) =>
+        Target.BeginMaintenanceAsync(instance, caller, cancellationToken);
 
     public Task<WatchdogActionResult> EndMaintenanceAsync(
-        string instance, string? origin = null, CancellationToken cancellationToken = default) =>
-        Target.EndMaintenanceAsync(instance, origin, cancellationToken);
+        string instance, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) =>
+        Target.EndMaintenanceAsync(instance, caller, cancellationToken);
 
     public Task<IReadOnlyList<WatchdogConsoleRun>> ConsoleRunsAsync(string instance, CancellationToken cancellationToken = default) =>
         Target.ConsoleRunsAsync(instance, cancellationToken);

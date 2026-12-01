@@ -301,14 +301,14 @@ public sealed class ConsoleBridgeTests
         // Unused by the console bridge — satisfy the interface.
         public Task<bool> IsReadyAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
         public Task<WatchdogReadyState?> GetReadyAsync(CancellationToken cancellationToken = default) => Task.FromResult<WatchdogReadyState?>(null);
-        public Task<WatchdogActionResult> StartAsync(string instance, bool force = false, string? origin = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogActionResult> StartAsync(string instance, bool force = false, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<WatchdogHealth> HealthAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<WatchdogVersionInfo> VersionAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<MemoryGateState?> MemoryGateAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<WatchdogActionResult> StopAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<WatchdogActionResult> BeginMaintenanceAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<WatchdogActionResult> EndMaintenanceAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<WatchdogActionResult> RestartAsync(string instanceName, string? origin = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogActionResult> StopAsync(string instanceName, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogActionResult> BeginMaintenanceAsync(string instanceName, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogActionResult> EndMaintenanceAsync(string instanceName, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WatchdogActionResult> RestartAsync(string instanceName, WatchdogCaller? caller = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<WatchdogActionResult> EnableAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<WatchdogActionResult> DisableAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<WatchdogActionResult> ForgetAsync(string instanceName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
