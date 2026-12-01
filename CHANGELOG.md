@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.1] - 2026-12-01
+
+### Changed — the engine
+
+On `TheKrystalShip.KGSM.Engine` 4.3.0, built against `TheKrystalShip.KGSM.Watchdog.Client` 2.0.0.
+
 ## [3.4.0] - 2026-12-01
 
 ### Added — a batch runs every member under its caller's provenance
