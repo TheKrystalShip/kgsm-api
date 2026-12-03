@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.1] - 2026-12-03
+
+### Fixed
+- The test hosts watch no configuration files (`NoConfigWatchers`), so a full run holds a handful of inotify instances
+  and passes on a machine that allows a user 128, as a release runner does. 3.5.0's release stopped there.
+
 ## [3.5.0] - 2026-12-03
 
 ### Added — grep over a server's files, and line windows of any size
