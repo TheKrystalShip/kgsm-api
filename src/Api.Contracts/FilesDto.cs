@@ -52,11 +52,27 @@ public sealed record SaveFileResultDto(string Path, long SizeBytes, DateTimeOffs
 public sealed record FileFindDto(
     string Path, bool Truncated, bool Incomplete, IReadOnlyList<FileEntryDto> Matches);
 
-/// <summary>One line a content search matched: the file it is in, its 1-based line number, and the
-/// line itself.</summary>
-public sealed record FileSearchHitDto(string Path, int Line, string Text);
+/// <summary>One line a content search reported: the file it is in, its 1-based line number, and the line
+/// itself. <see cref="Context"/> is <c>true</c> on a line reported around a match (<c>before</c>/<c>after</c>)
+/// rather than a match, and absent on a match.</summary>
+public sealed record FileSearchHitDto(
+    string Path, int Line, string Text,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Context = false);
+
+/// <summary>How many lines matched in one file, for a search that counts (<c>count=true</c>).</summary>
+public sealed record FileSearchCountDto(string Path, int Count);
 
 /// <summary>What a content search found (<c>GET /servers/{id}/files/search</c>). Carries the same two
-/// distinct truncation signals as <see cref="FileFindDto"/>, for the same reason.</summary>
+/// distinct truncation signals as <see cref="FileFindDto"/>, for the same reason. <see cref="Counts"/> is
+/// present on a search that counts, which reports no lines.</summary>
 public sealed record FileSearchDto(
-    string Path, bool Truncated, bool Incomplete, IReadOnlyList<FileSearchHitDto> Hits);
+    string Path, bool Truncated, bool Incomplete, IReadOnlyList<FileSearchHitDto> Hits,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<FileSearchCountDto>? Counts = null);
+
+/// <summary>One line of a text file, by its 1-based number.</summary>
+public sealed record FileLineDto(int Number, string Text);
+
+/// <summary>A window of a text file's lines (<c>GET /servers/{id}/files/lines</c>), read a line at a time whatever
+/// the file's size: the lines asked for, how many lines the file has, its size and its last write.</summary>
+public sealed record FileLinesDto(
+    string Path, IReadOnlyList<FileLineDto> Lines, int TotalLines, long SizeBytes, DateTimeOffset Mtime);

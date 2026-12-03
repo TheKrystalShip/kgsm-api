@@ -34,6 +34,15 @@ public sealed class InstanceFiles : IInstanceFiles
 {
     private const int BinaryScanBytes = 8192; // NUL-byte scan window
 
+    /// <summary>The read buffer of a file read a line at a time.</summary>
+    private const int StreamBufferBytes = 64 * 1024;
+
+    /// <summary>The longest line a search or a window reports whole; a longer one is cut and says how much is left.</summary>
+    internal const int MaxLineChars = 4000;
+
+    /// <summary>A decoder that reads past a stray invalid byte, as grep does, instead of refusing the file.</summary>
+    private static readonly UTF8Encoding LenientUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false);
+
     private readonly IInstanceService _instances;
     private readonly ILogger<InstanceFiles> _logger;
 
@@ -152,45 +161,118 @@ public sealed class InstanceFiles : IInstanceFiles
             return FileOpResult<FileSearchResult>.Fail(FileOpOutcome.InvalidArgument, ex.Message);
         }
 
-        if (!TryWalkRoot(instance, subdir, out string root, out string start, out FileOpOutcome failure))
-            return FileOpResult<FileSearchResult>.Fail(failure);
+        if (!TryRoot(instance, out string root, out FileOpOutcome rootFailure))
+            return FileOpResult<FileSearchResult>.Fail(rootFailure);
+        if (!InstanceJail.TryResolve(root, subdir, out string real, out _))
+            return FileOpResult<FileSearchResult>.Fail(FileOpOutcome.OutOfJail);
 
         var hits = new List<SearchHit>();
+        var counts = new List<SearchCount>();
+        int matchesReported = 0;
         bool truncated = false;
         int filesRead = 0;
         bool readLimitHit = false;
 
-        WalkOutcome walk = Walk(root, start, opts.Walk ?? new FindOptions(), entry =>
+        // One file: its lines, a line at a time. False stops the whole search.
+        bool Scan(string rel)
         {
-            if (entry.Kind != FileKind.File) return true;
-            if (entry.SizeBytes is > 0 && entry.SizeBytes > opts.MaxFileBytes) return true;
             if (filesRead >= opts.MaxFilesRead) { readLimitHit = true; return false; }
 
-            byte[] bytes;
-            try { bytes = File.ReadAllBytes(Path.Combine(root, entry.RelativePath)); }
+            FileStream stream;
+            try
+            {
+                // A server writes its log while it runs: the file is read beside the writer, not locked against it.
+                stream = new FileStream(Path.Combine(root, rel), FileMode.Open, FileAccess.Read,
+                    FileShare.ReadWrite | FileShare.Delete, StreamBufferBytes);
+            }
             catch (IOException) { return true; }
             catch (UnauthorizedAccessException) { return true; }
 
-            filesRead++;
-            if (LooksBinary(bytes)) return true;
-
-            string text;
-            try { text = Encoding.UTF8.GetString(bytes); }
-            catch (ArgumentException) { return true; }
-
-            int line = 0;
-            foreach (string raw in text.Split('\n'))
+            using (stream)
             {
-                line++;
-                if (!regex.IsMatch(raw)) continue;
+                filesRead++;
+                if (StartsBinary(stream)) return true;
 
-                if (hits.Count >= opts.MaxHits) { truncated = true; return false; }
-                hits.Add(new SearchHit(entry.RelativePath, line, raw.TrimEnd('\r')));
-                if (opts.FilesOnly) return true;   // one hit per file is the whole report
+                using var reader = new StreamReader(stream, LenientUtf8, detectEncodingFromByteOrderMarks: true, StreamBufferBytes);
+                var before = new Queue<(int Number, string Text)>();
+                int line = 0, matched = 0, afterLeft = 0, lastReported = 0;
+                bool lastMatch = false;
+                string? raw;
+                while ((raw = ReadLineSafely(reader)) is not null)
+                {
+                    line++;
+                    if (regex.IsMatch(raw) != opts.Invert)
+                    {
+                        matched++;
+                        if (opts.FilesOnly)
+                        {
+                            if (hits.Count >= opts.MaxHits) { truncated = true; return false; }
+                            hits.Add(new SearchHit(rel, line, Clip(raw)));
+                            return true;
+                        }
+
+                        if (!opts.CountOnly)
+                        {
+                            if (matchesReported >= opts.MaxHits) { truncated = true; return false; }
+                            foreach ((int n, string text) in before)
+                                if (n > lastReported)
+                                    hits.Add(new SearchHit(rel, n, text, Context: true));
+                            before.Clear();
+                            hits.Add(new SearchHit(rel, line, Clip(raw)));
+                            matchesReported++;
+                            lastReported = line;
+                            afterLeft = opts.After;
+                        }
+
+                        // grep -m: no further match in this file, though its trailing context is still reported.
+                        if (opts.MaxPerFile is { } most && matched >= most)
+                            lastMatch = true;
+                    }
+                    else if (!opts.CountOnly && !opts.FilesOnly)
+                    {
+                        if (afterLeft > 0)
+                        {
+                            hits.Add(new SearchHit(rel, line, Clip(raw), Context: true));
+                            afterLeft--;
+                            lastReported = line;
+                        }
+                        else if (opts.Before > 0)
+                        {
+                            before.Enqueue((line, Clip(raw)));
+                            if (before.Count > opts.Before) before.Dequeue();
+                        }
+                    }
+
+                    if (lastMatch && afterLeft == 0) break;
+                }
+
+                if (opts.CountOnly && matched > 0)
+                    counts.Add(new SearchCount(rel, matched));
             }
 
             return true;
-        });
+        }
+
+        LstatKind kind = LibC.Lstat(real);
+        WalkOutcome walk = new(0, false);
+        switch (kind)
+        {
+            case LstatKind.Missing:
+                return FileOpResult<FileSearchResult>.Fail(FileOpOutcome.NotFound);
+            case LstatKind.Regular:
+                // A file names its own lines: the include glob filters a walk, never the file asked for.
+                Scan(Path.GetRelativePath(root, real).Replace('\\', '/'));
+                break;
+            case LstatKind.Directory:
+                walk = Walk(root, real, opts.Walk ?? new FindOptions(), entry =>
+                    entry.Kind != FileKind.File
+                    || (opts.Include is { } include
+                        && !FileSystemName.MatchesSimpleExpression(include, Path.GetFileName(entry.RelativePath), ignoreCase: true))
+                    || Scan(entry.RelativePath));
+                break;
+            default:
+                return FileOpResult<FileSearchResult>.Fail(FileOpOutcome.NotADirectory);
+        }
 
         return FileOpResult<FileSearchResult>.Ok(new FileSearchResult
         {
@@ -198,8 +280,88 @@ public sealed class InstanceFiles : IInstanceFiles
             Truncated = truncated,
             ScanLimitHit = walk.LimitHit || readLimitHit,
             FilesRead = filesRead,
+            Counts = counts,
         });
     }
+
+    /// <inheritdoc/>
+    public FileOpResult<FileLines> ReadLines(string instance, string relPath, int from, int count, bool tail)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(instance, nameof(instance));
+        if (count < 1 || from < 1)
+            return FileOpResult<FileLines>.Fail(FileOpOutcome.InvalidArgument, "from and count are 1 or more");
+
+        if (!TryRoot(instance, out string root, out FileOpOutcome rootFailure))
+            return FileOpResult<FileLines>.Fail(rootFailure);
+        if (!InstanceJail.TryResolve(root, relPath, out string real, out _))
+            return FileOpResult<FileLines>.Fail(FileOpOutcome.OutOfJail);
+
+        LstatKind kind = LibC.Lstat(real);
+        if (kind == LstatKind.Missing) return FileOpResult<FileLines>.Fail(FileOpOutcome.NotFound);
+        if (kind != LstatKind.Regular) return FileOpResult<FileLines>.Fail(FileOpOutcome.NotAFile);
+
+        FileStream stream;
+        try
+        {
+            stream = new FileStream(real, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, StreamBufferBytes);
+        }
+        catch (FileNotFoundException) { return FileOpResult<FileLines>.Fail(FileOpOutcome.NotFound); }
+        catch (IOException ex) { return FileOpResult<FileLines>.Fail(FileOpOutcome.IoError, ex.Message); }
+        catch (UnauthorizedAccessException ex) { return FileOpResult<FileLines>.Fail(FileOpOutcome.IoError, ex.Message); }
+
+        using (stream)
+        {
+            if (StartsBinary(stream)) return FileOpResult<FileLines>.Fail(FileOpOutcome.Binary);
+
+            using var reader = new StreamReader(stream, LenientUtf8, detectEncodingFromByteOrderMarks: true, StreamBufferBytes);
+            // The last lines are kept as they pass; a window keeps only its own. Either way the file is read to its end,
+            // so the caller learns how many lines there are.
+            var window = new Queue<FileLine>();
+            int line = 0;
+            string? raw;
+            while ((raw = ReadLineSafely(reader)) is not null)
+            {
+                line++;
+                if (tail)
+                {
+                    window.Enqueue(new FileLine(line, Clip(raw)));
+                    if (window.Count > count) window.Dequeue();
+                }
+                else if (line >= from && line < from + count)
+                {
+                    window.Enqueue(new FileLine(line, Clip(raw)));
+                }
+            }
+
+            return FileOpResult<FileLines>.Ok(new FileLines
+            {
+                Lines = [.. window],
+                TotalLines = line,
+                SizeBytes = TryLength(real) ?? 0,
+                Mtime = TryMtime(real) ?? default,
+            });
+        }
+    }
+
+    /// <summary>Whether the stream opens on a NUL byte within its first 8&#160;KB; the stream is left at its start.</summary>
+    private static bool StartsBinary(FileStream stream)
+    {
+        var head = new byte[BinaryScanBytes];
+        int read = stream.Read(head, 0, head.Length);
+        stream.Position = 0;
+        return Array.IndexOf(head, (byte)0, 0, read) >= 0;
+    }
+
+    /// <summary>The next line, or null at the end or when the file can no longer be read (rotated or truncated under it).</summary>
+    private static string? ReadLineSafely(StreamReader reader)
+    {
+        try { return reader.ReadLine(); }
+        catch (IOException) { return null; }
+    }
+
+    /// <summary>A line as it is reported: one past <see cref="MaxLineChars"/> is cut, and says so.</summary>
+    private static string Clip(string line) =>
+        line.Length <= MaxLineChars ? line : string.Concat(line.AsSpan(0, MaxLineChars), $" … ({line.Length - MaxLineChars} more characters)");
 
     /// <summary>One entry seen by <see cref="Walk"/>, with its path relative to the jail root.</summary>
     private readonly record struct WalkEntry(string RelativePath, FileKind Kind, long? SizeBytes, DateTimeOffset? Mtime);

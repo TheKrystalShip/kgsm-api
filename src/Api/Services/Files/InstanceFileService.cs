@@ -72,13 +72,19 @@ public sealed record WriteResult(
 public sealed record FindResults(
     FileOp Status, string Path, bool Truncated, bool Incomplete, IReadOnlyList<FsEntry> Matches);
 
-/// <summary>One line a content search matched, with the file it is in and its 1-based line number.</summary>
-public sealed record SearchLine(string Path, int Line, string Text);
+/// <summary>One line a content search reported, with the file it is in and its 1-based line number;
+/// <see cref="Context"/> marks a line around a match rather than a match.</summary>
+public sealed record SearchLine(string Path, int Line, string Text, bool Context = false);
 
 /// <summary>Result of a content search, carrying the same two distinct truncation signals as
-/// <see cref="FindResults"/> and for the same reason.</summary>
+/// <see cref="FindResults"/> and for the same reason, and for a search that counts, each file's count.</summary>
 public sealed record SearchResults(
-    FileOp Status, string Path, bool Truncated, bool Incomplete, IReadOnlyList<SearchLine> Hits);
+    FileOp Status, string Path, bool Truncated, bool Incomplete, IReadOnlyList<SearchLine> Hits,
+    IReadOnlyList<SearchCount>? Counts = null);
+
+/// <summary>Result of a line-window read: the lines on <see cref="FileOp.Ok"/>, with how many lines the file has.</summary>
+public sealed record LinesResult(
+    FileOp Status, string Path, IReadOnlyList<FileLine> Lines, int TotalLines, long SizeBytes, DateTimeOffset Mtime);
 
 /// <summary>The jailed, content-level file I/O for an installed instance (Tier 3 #12 — the file browser).
 /// A thin HTTP/status-mapping wrapper: all jail resolution and byte I/O live in the engine layer's
@@ -116,15 +122,19 @@ public interface IInstanceFileService
     FindResults Find(string instance, string? relativePath, string pattern, int maxResults);
 
     /// <summary>
-    /// Search the contents of the text files below <paramref name="relativePath"/> for a regular
-    /// expression, returning the matching lines. Same walk containment as <see cref="Find"/>; binaries
-    /// and oversized files are skipped.
+    /// Search one text file, or the text files below a directory, for a regular expression, as grep does,
+    /// with <paramref name="options"/> carrying grep's options. Same walk containment as <see cref="Find"/>;
+    /// every file is read a line at a time whatever its size, and binaries are skipped.
     /// </summary>
     /// <remarks>
     /// The counterpart to finding by name: a caller often knows the setting it wants and not which file
     /// holds it.
     /// </remarks>
-    SearchResults Search(string instance, string? relativePath, string pattern, bool ignoreCase, int maxHits);
+    SearchResults Search(string instance, string? relativePath, string pattern, FileSearchOptions options);
+
+    /// <summary>A window of a text file's lines, read a line at a time whatever its size: <paramref name="count"/>
+    /// lines from line <paramref name="from"/>, or the last <paramref name="count"/> with <paramref name="tail"/>.</summary>
+    LinesResult ReadLines(string instance, string? relativePath, int from, int count, bool tail);
 }
 
 /// <summary>The default <see cref="IInstanceFileService"/> — see the interface doc for the delegation
@@ -211,23 +221,37 @@ public sealed class InstanceFileService(IInstanceFiles files) : IInstanceFileSer
         };
     }
 
-    public SearchResults Search(
-        string instance, string? relativePath, string pattern, bool ignoreCase, int maxHits)
+    public SearchResults Search(string instance, string? relativePath, string pattern, FileSearchOptions options)
     {
         string norm = NormalizeDisplayPath(relativePath);
-        FileOpResult<FileSearchResult> r = files.Search(
-            instance, pattern, relativePath, new FileSearchOptions(MaxHits: maxHits, IgnoreCase: ignoreCase));
+        FileOpResult<FileSearchResult> r = files.Search(instance, pattern, relativePath, options);
 
         return r.Outcome switch
         {
             FileOpOutcome.Ok => new SearchResults(
                 FileOp.Ok, norm, r.Value!.Truncated, r.Value.ScanLimitHit,
-                [.. r.Value.Hits.Select(h => new SearchLine(h.Path, h.LineNumber, h.Line))]),
+                [.. r.Value.Hits.Select(h => new SearchLine(h.Path, h.LineNumber, h.Line, h.Context))],
+                r.Value.Counts),
             FileOpOutcome.InvalidArgument => new SearchResults(FileOp.NotAFile, norm, false, false, []),
             FileOpOutcome.NotADirectory => new SearchResults(FileOp.NotADirectory, norm, false, false, []),
             FileOpOutcome.OutOfJail => new SearchResults(FileOp.OutOfJail, norm, false, false, []),
             FileOpOutcome.InstanceUnavailable => new SearchResults(FileOp.Unavailable, norm, false, false, []),
             _ => new SearchResults(FileOp.NotFound, norm, false, false, []),
+        };
+    }
+
+    public LinesResult ReadLines(string instance, string? relativePath, int from, int count, bool tail)
+    {
+        string norm = NormalizeDisplayPath(relativePath);
+        FileOpResult<FileLines> r = files.ReadLines(instance, relativePath ?? "", from, count, tail);
+        return r.Outcome switch
+        {
+            FileOpOutcome.Ok => new LinesResult(FileOp.Ok, norm, r.Value!.Lines, r.Value.TotalLines, r.Value.SizeBytes, r.Value.Mtime),
+            FileOpOutcome.Binary => new LinesResult(FileOp.Binary, norm, [], 0, 0, default),
+            FileOpOutcome.NotAFile => new LinesResult(FileOp.NotAFile, norm, [], 0, 0, default),
+            FileOpOutcome.OutOfJail => new LinesResult(FileOp.OutOfJail, norm, [], 0, 0, default),
+            FileOpOutcome.InstanceUnavailable => new LinesResult(FileOp.Unavailable, norm, [], 0, 0, default),
+            _ => new LinesResult(FileOp.NotFound, norm, [], 0, 0, default),
         };
     }
 

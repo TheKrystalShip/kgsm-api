@@ -39,6 +39,7 @@ namespace TheKrystalShip.Api.Contracts;
 [JsonSerializable(typeof(FileContentDto))]
 [JsonSerializable(typeof(FileFindDto))]
 [JsonSerializable(typeof(FileSearchDto))]
+[JsonSerializable(typeof(FileLinesDto))]
 [JsonSerializable(typeof(SaveFileRequest))]
 [JsonSerializable(typeof(SaveFileResultDto))]
 // What the server printed.

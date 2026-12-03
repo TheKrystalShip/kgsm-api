@@ -384,25 +384,41 @@ public sealed record FindResult
 }
 
 /// <summary>
-/// How a content search is bounded. Beyond <see cref="FindOptions"/>'s walk limits, a content search
-/// also opens every candidate, so it caps file size and skips binaries.
+/// How a content search runs and is bounded: grep's options. Every candidate is read a line at a time, so a
+/// file's size bounds nothing but the time the search takes; binaries are skipped.
 /// </summary>
 /// <param name="MaxHits">Stop collecting after this many matching lines (or files, when <paramref name="FilesOnly"/>).</param>
-/// <param name="MaxFileBytes">Skip a candidate larger than this rather than reading it.</param>
 /// <param name="MaxFilesRead">Stop after opening this many candidate files.</param>
-/// <param name="IgnoreCase">Match case-insensitively.</param>
+/// <param name="IgnoreCase">Match case-insensitively (<c>grep -i</c>).</param>
 /// <param name="FilesOnly">Report each matching file once, without line detail (<c>grep -l</c>).</param>
 /// <param name="Walk">The walk bounds applied while finding candidates.</param>
+/// <param name="Before">Lines of context reported before each matching line (<c>grep -B</c>).</param>
+/// <param name="After">Lines of context reported after each matching line (<c>grep -A</c>).</param>
+/// <param name="Invert">Report the lines that do not match (<c>grep -v</c>).</param>
+/// <param name="Include">A file-name glob a candidate must match (<c>grep --include</c>); null takes every file.</param>
+/// <param name="MaxPerFile">Stop reading a file after this many matching lines (<c>grep -m</c>); null reads on.</param>
+/// <param name="CountOnly">Report how many lines matched in each file instead of the lines (<c>grep -c</c>).</param>
 public sealed record FileSearchOptions(
     int MaxHits = 100,
-    long MaxFileBytes = 1_000_000,
     int MaxFilesRead = 20_000,
     bool IgnoreCase = false,
     bool FilesOnly = false,
-    FindOptions? Walk = null);
+    FindOptions? Walk = null,
+    int Before = 0,
+    int After = 0,
+    bool Invert = false,
+    string? Include = null,
+    int? MaxPerFile = null,
+    bool CountOnly = false);
 
-/// <summary>One matching line. <see cref="Path"/> is relative to the jail root; <see cref="LineNumber"/> is 1-based.</summary>
-public sealed record SearchHit(string Path, int LineNumber, string Line);
+/// <summary>
+/// One reported line. <see cref="Path"/> is relative to the jail root; <see cref="LineNumber"/> is 1-based.
+/// <see cref="Context"/> marks a line reported around a match rather than a match itself.
+/// </summary>
+public sealed record SearchHit(string Path, int LineNumber, string Line, bool Context = false);
+
+/// <summary>How many lines matched in one file, for a search that counts (<c>grep -c</c>).</summary>
+public sealed record SearchCount(string Path, int Count);
 
 /// <summary>
 /// Result of a content search. Carries the same two distinct truncation signals as
@@ -421,4 +437,29 @@ public sealed record FileSearchResult
 
     /// <summary>How many candidate files were opened and scanned.</summary>
     public int FilesRead { get; init; }
+
+    /// <summary>For a search that counts, the matching lines of each file that has any, in walk order.</summary>
+    public IReadOnlyList<SearchCount> Counts { get; init; } = [];
+}
+
+/// <summary>One line of a text file, by its 1-based number.</summary>
+public sealed record FileLine(int Number, string Text);
+
+/// <summary>
+/// A window of a text file's lines (<see cref="IInstanceFiles.ReadLines"/>): the lines asked for, read a line at
+/// a time, with how many lines the file has, so a caller knows what it was not shown.
+/// </summary>
+public sealed record FileLines
+{
+    /// <summary>The lines of the window, in order.</summary>
+    public IReadOnlyList<FileLine> Lines { get; init; } = [];
+
+    /// <summary>How many lines the whole file has.</summary>
+    public int TotalLines { get; init; }
+
+    /// <summary>The file's size in bytes on disk.</summary>
+    public long SizeBytes { get; init; }
+
+    /// <summary>The file's last-write time (UTC).</summary>
+    public DateTimeOffset Mtime { get; init; }
 }

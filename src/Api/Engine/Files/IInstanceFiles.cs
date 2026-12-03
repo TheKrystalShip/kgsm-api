@@ -67,12 +67,15 @@ public interface IInstanceFiles
     FileOpResult<FindResult> Find(string instance, string pattern, string? subdir, FindOptions? options = null);
 
     /// <summary>
-    /// Searches the contents of the instance's text files below <paramref name="subdir"/> for the
-    /// .NET regular expression <paramref name="pattern"/>, returning matching lines with their paths.
+    /// Searches the instance's text files for the .NET regular expression <paramref name="pattern"/>, as grep
+    /// does: <paramref name="subdir"/> names one file, or a directory whose files are walked, and
+    /// <paramref name="options"/> carries grep's options (context, invert, count, files only, an include glob,
+    /// matches per file).
     /// <para>
-    /// Same walk containment as <see cref="Find"/>. Candidates over
-    /// <see cref="FileSearchOptions.MaxFileBytes"/> are skipped unread, and binary files are skipped by
-    /// the same NUL-scan-plus-UTF-8 test <see cref="Read"/> uses — a byte blob has no lines to report.
+    /// Same walk containment as <see cref="Find"/>. Every file is read a line at a time, beside a server still
+    /// writing it, so its size bounds only how long the search takes. A file with a NUL byte in its first
+    /// 8&#160;KB is a binary and is skipped: a byte blob has no lines to report. A line longer than 4000
+    /// characters is reported cut, saying how much was left out.
     /// </para>
     /// <para>
     /// An invalid or catastrophically slow expression is refused as
@@ -81,6 +84,20 @@ public interface IInstanceFiles
     /// </para>
     /// </summary>
     FileOpResult<FileSearchResult> Search(string instance, string pattern, string? subdir, FileSearchOptions? options = null);
+
+    /// <summary>
+    /// Reads a window of a text file's lines, a line at a time, beside a server still writing it: the
+    /// <paramref name="count"/> lines from line <paramref name="from"/>, or with <paramref name="tail"/> the last
+    /// <paramref name="count"/>, with how many lines the file has. A file's size bounds only how long the read
+    /// takes.
+    /// </summary>
+    /// <returns>
+    /// <see cref="FileOpOutcome.Ok"/> with the window; <see cref="FileOpOutcome.InvalidArgument"/> for a
+    /// <paramref name="from"/> or <paramref name="count"/> under 1; <see cref="FileOpOutcome.OutOfJail"/>,
+    /// <see cref="FileOpOutcome.NotFound"/> and <see cref="FileOpOutcome.NotAFile"/> as for <see cref="Read"/>;
+    /// <see cref="FileOpOutcome.Binary"/> for a file with a NUL byte in its first 8&#160;KB.
+    /// </returns>
+    FileOpResult<FileLines> ReadLines(string instance, string relPath, int from, int count, bool tail);
 
     /// <summary>
     /// Reads a text file inside the instance's jail.

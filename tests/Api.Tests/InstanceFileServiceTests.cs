@@ -370,7 +370,7 @@ public sealed class InstanceFileServiceTests
             }),
         };
 
-        SearchResults r = new InstanceFileService(fake).Search(Instance, null, "max-players", true, 100);
+        SearchResults r = new InstanceFileService(fake).Search(Instance, null, "max-players", new FileSearchOptions(MaxHits: 100, IgnoreCase: true));
 
         Assert.Equal(FileOp.Ok, r.Status);
         Assert.False(r.Truncated);
@@ -381,9 +381,9 @@ public sealed class InstanceFileServiceTests
         Assert.Equal("max-players=20", hit.Text);
     }
 
-    /// <summary>Case sensitivity is the caller's and is passed through rather than defaulted here.</summary>
+    /// <summary>The caller's options (grep's) are passed through rather than defaulted here.</summary>
     [Fact]
-    public void Search_PassesTheCallersCapsAndCaseChoice()
+    public void Search_PassesTheCallersOptions()
     {
         FileSearchOptions? seen = null;
         var fake = new FakeInstanceFiles
@@ -395,11 +395,13 @@ public sealed class InstanceFileServiceTests
             },
         };
 
-        new InstanceFileService(fake).Search(Instance, null, "x", ignoreCase: false, maxHits: 7);
+        new InstanceFileService(fake).Search(Instance, null, "x", new FileSearchOptions(MaxHits: 7, IgnoreCase: false, Before: 2, Invert: true));
 
         Assert.NotNull(seen);
         Assert.False(seen!.IgnoreCase);
         Assert.Equal(7, seen.MaxHits);
+        Assert.Equal(2, seen.Before);
+        Assert.True(seen.Invert);
     }
 
     private sealed class FakeInstanceFiles : IInstanceFiles
@@ -428,6 +430,9 @@ public sealed class InstanceFileServiceTests
             string instance, string pattern, string? subdir, FileSearchOptions? options = null) =>
             OnSearch?.Invoke(instance, pattern, subdir, options)
             ?? FileOpResult<FileSearchResult>.Ok(new FileSearchResult());
+
+        public FileOpResult<FileLines> ReadLines(string instance, string relPath, int from, int count, bool tail) =>
+            throw new NotImplementedException("not wired by these tests");
 
         public FileOpResult Delete(string instance, string relPath, DeleteOptions opts) =>
             throw new NotImplementedException("not wired by the file browser (Phase 3b)");

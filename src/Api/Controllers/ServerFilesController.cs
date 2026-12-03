@@ -135,11 +135,17 @@ public sealed class ServerFilesController(
     }
 
     /// <summary>
-    /// Search the contents of the text files below <c>?path=</c> for the regular expression
-    /// <c>?pattern=</c>, returning the matching lines. <c>?ignoreCase=</c> defaults to true. Binaries
-    /// and oversized files are skipped and archived copies are excluded, exactly as in <c>find</c>.
+    /// Search a text file, or the text files below a directory, for the regular expression <c>?pattern=</c>, as
+    /// grep does, returning the lines it reports. <c>?path=</c> names the file or the directory (the root when
+    /// absent). grep's options: <c>?ignoreCase=</c> (default true), <c>?before=</c>, <c>?after=</c> and
+    /// <c>?context=</c> (lines around each match, at most 50; a context line carries <c>context:true</c>),
+    /// <c>?invert=</c> (the lines that do not match), <c>?include=</c> (a file-name glob for a walk),
+    /// <c>?maxPerFile=</c> (matches read from each file), <c>?count=</c> (each file's count in <c>counts</c>, no
+    /// lines), <c>?filesOnly=</c> (each matching file once) and <c>?maxHits=</c> (matches in all, at most 1000,
+    /// default the listing cap). Every file is read a line at a time whatever its size; binaries are skipped and
+    /// archived copies are excluded, exactly as in <c>find</c>.
     /// <list type="bullet">
-    /// <item><c>200</c> — the hits (<c>{ path, truncated, incomplete, hits[] }</c>).</item>
+    /// <item><c>200</c> — the hits (<c>{ path, truncated, incomplete, hits[], counts? }</c>).</item>
     /// <item><c>400</c> — no pattern, or one that is not a valid expression.</item>
     /// <item><c>404</c> — unknown server id, or the path is missing / escapes the jail.</item>
     /// <item><c>503</c> — the kgsm engine is not provisioned (or the working dir is unavailable).</item>
@@ -147,13 +153,17 @@ public sealed class ServerFilesController(
     /// </summary>
     /// <remarks>
     /// The counterpart to finding by name, and equally uncomposable: a caller who knows the setting and
-    /// not the file would otherwise read every file in the tree to look for it.
+    /// not the file would otherwise read every file in the tree to look for it, and a server's log runs to
+    /// megabytes that only a search through it answers.
     /// </remarks>
     [HttpGet("search")]
     [RequiresAction(ActionIds.ServerFilesRead)]
     public async Task<IActionResult> Search(
         string id, [FromQuery] string? path, [FromQuery] string? pattern,
-        [FromQuery] bool ignoreCase = true, CancellationToken ct = default)
+        [FromQuery] bool ignoreCase = true, [FromQuery] int? before = null, [FromQuery] int? after = null,
+        [FromQuery] int? context = null, [FromQuery] bool invert = false, [FromQuery] string? include = null,
+        [FromQuery] int? maxPerFile = null, [FromQuery] bool count = false, [FromQuery] bool filesOnly = false,
+        [FromQuery] int? maxHits = null, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(pattern))
             return Error(StatusCodes.Status400BadRequest, "bad_request", "pattern is required");
@@ -161,20 +171,84 @@ public sealed class ServerFilesController(
         Jail jail = await TryResolveJail(id, ct).ConfigureAwait(false);
         if (jail.Error is not null) return jail.Error;
 
-        SearchResults result = jail.Files!.Search(id, path, pattern, ignoreCase, options.FilesMaxEntries);
+        var search = new FileSearchOptions(
+            MaxHits: Math.Clamp(maxHits ?? options.FilesMaxEntries, 1, MaxSearchHits),
+            IgnoreCase: ignoreCase,
+            FilesOnly: filesOnly,
+            Before: Math.Clamp(before ?? context ?? 0, 0, MaxContextLines),
+            After: Math.Clamp(after ?? context ?? 0, 0, MaxContextLines),
+            Invert: invert,
+            Include: string.IsNullOrWhiteSpace(include) ? null : include,
+            MaxPerFile: maxPerFile is > 0 ? maxPerFile : null,
+            CountOnly: count);
+        SearchResults result = jail.Files!.Search(id, path, pattern, search);
         return result.Status switch
         {
             FileOp.Ok => Ok(new FileSearchDto(
                 result.Path, result.Truncated, result.Incomplete,
-                [.. result.Hits.Select(h => new FileSearchHitDto(h.Path, h.Line, h.Text))])),
+                [.. result.Hits.Select(h => new FileSearchHitDto(h.Path, h.Line, h.Text, h.Context))],
+                count ? [.. (result.Counts ?? []).Select(c => new FileSearchCountDto(c.Path, c.Count))] : null)),
             FileOp.NotAFile => Error(StatusCodes.Status400BadRequest, "bad_request",
                 "that is not a valid search expression"),
-            FileOp.NotADirectory => Error(StatusCodes.Status400BadRequest, "bad_request", "not a directory"),
+            FileOp.NotADirectory => Error(StatusCodes.Status400BadRequest, "bad_request", "not a file or a directory"),
             FileOp.Unavailable => Error(StatusCodes.Status503ServiceUnavailable, "unavailable",
                 "the instance working directory is unavailable"),
             _ => NotFound(),
         };
     }
+
+    /// <summary>
+    /// A window of a text file's lines, read a line at a time whatever the file's size: <c>?count=</c> lines
+    /// (default 200, at most 5000) from line <c>?from=</c> (default 1), or the last <c>?count=</c> with
+    /// <c>?tail=true</c>. Each line carries its number, and the answer says how many lines the file has.
+    /// <list type="bullet">
+    /// <item><c>200</c> — the window (<c>{ path, lines[{number, text}], totalLines, sizeBytes, mtime }</c>).</item>
+    /// <item><c>400</c> — a <c>from</c> or <c>count</c> under 1.</item>
+    /// <item><c>404</c> — unknown server id, or the path is missing / not a regular file / escapes the jail.</item>
+    /// <item><c>409</c> — the file is binary (<c>file_binary</c>).</item>
+    /// <item><c>503</c> — the kgsm engine is not provisioned (or the working dir is unavailable).</item>
+    /// </list>
+    /// </summary>
+    /// <remarks>
+    /// The editor's read (<c>GET content</c>) takes the whole file and is capped for the page that renders it; a
+    /// reader that wants lines, such as an assistant reading a server's log, takes them here.
+    /// </remarks>
+    [HttpGet("lines")]
+    [RequiresAction(ActionIds.ServerFilesRead)]
+    public async Task<IActionResult> Lines(
+        string id, [FromQuery] string? path, [FromQuery] int from = 1, [FromQuery] int count = DefaultLines,
+        [FromQuery] bool tail = false, CancellationToken ct = default)
+    {
+        if (from < 1 || count < 1)
+            return Error(StatusCodes.Status400BadRequest, "bad_request", "from and count are 1 or more");
+
+        Jail jail = await TryResolveJail(id, ct).ConfigureAwait(false);
+        if (jail.Error is not null) return jail.Error;
+
+        LinesResult result = jail.Files!.ReadLines(id, path, from, Math.Min(count, MaxLines), tail);
+        return result.Status switch
+        {
+            FileOp.Ok => Ok(new FileLinesDto(
+                result.Path, [.. result.Lines.Select(l => new FileLineDto(l.Number, l.Text))],
+                result.TotalLines, result.SizeBytes, result.Mtime)),
+            FileOp.Binary => Error(StatusCodes.Status409Conflict, "file_binary", "this file is binary and has no lines"),
+            FileOp.Unavailable => Error(StatusCodes.Status503ServiceUnavailable, "unavailable",
+                "the instance working directory is unavailable"),
+            _ => NotFound(),
+        };
+    }
+
+    /// <summary>The most matches one search returns.</summary>
+    private const int MaxSearchHits = 1000;
+
+    /// <summary>The most lines of context a search reports on either side of a match.</summary>
+    private const int MaxContextLines = 50;
+
+    /// <summary>The lines a window holds when the request names no count.</summary>
+    private const int DefaultLines = 200;
+
+    /// <summary>The most lines one window holds.</summary>
+    private const int MaxLines = 5000;
 
     /// <summary>
     /// Save (overwrite) an EXISTING text file — atomic write, preserving the file mode. The body is

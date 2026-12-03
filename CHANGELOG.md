@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-03
+
+### Added — grep over a server's files, and line windows of any size
+
+- **`GET /servers/{id}/files/search` is grep:** `path` names a file or a directory, and grep's options ride as query
+  parameters: `before`, `after` and `context` (a context line carries `context:true`), `invert`, `include` (a file-name
+  glob), `maxPerFile`, `count` (each file's count in `counts`) and `filesOnly`, with `maxHits` up to 1000.
+- **`GET /servers/{id}/files/lines`**: a window of a text file's lines, from a line or the last ones, each with its
+  number, and how many lines the file has.
+- Both read a file a line at a time beside the server writing it, so its size limits nothing: a game's log of
+  megabytes is searched and read where the search skipped every file over 1 MB and the editor's read refuses one over
+  2 MiB. A line past 4000 characters is cut and says how much was left out.
+- `Api.Contracts` 6.0.0: `FileSearchHitDto.Context`, `FileSearchDto.Counts`, `FileSearchCountDto`, `FileLinesDto`
+  and `FileLineDto`.
+
 ## [3.4.1] - 2026-12-01
 
 ### Changed — the engine

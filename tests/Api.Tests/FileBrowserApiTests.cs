@@ -1,3 +1,4 @@
+using TheKrystalShip.Api.Contracts;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -189,6 +190,82 @@ public sealed class FileBrowserApiTests
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
     }
 
+    // ===== search and line windows: a server's log, whatever its size ==============================
+
+    [Fact]
+    public async Task Search_AFileLargerThanTheEditorsCap_IsReadAndReportsContext()
+    {
+        Assert.True(new FileInfo(Path.Combine(_engine.Jail, "logs", BigLog)).Length > 2 * 1024 * 1024);
+
+        FileSearchDto found = await Get(_engine, ApiContractsJson.Default.FileSearchDto,
+            $"/api/v1/servers/{Server}/files/search?path=logs/{BigLog}&pattern=exception&context=1");
+
+        Assert.Equal(
+            [(40_000, true), (40_001, false), (40_002, true)],
+            found.Hits.Select(h => (h.Line, h.Context)).ToArray());
+        Assert.All(found.Hits, h => Assert.Equal($"logs/{BigLog}", h.Path));
+        Assert.False(found.Truncated);
+    }
+
+    [Fact]
+    public async Task Search_ADirectoryCountsEachFilesMatches_AndAGlobChoosesTheFiles()
+    {
+        FileSearchDto counted = await Get(_engine, ApiContractsJson.Default.FileSearchDto,
+            $"/api/v1/servers/{Server}/files/search?pattern=SERVER%20STARTED|Exception&count=true&include=*.log");
+
+        FileSearchCountDto only = Assert.Single(counted.Counts!);
+        Assert.Equal(($"logs/{BigLog}", 2), (only.Path, only.Count));
+        Assert.Empty(counted.Hits);
+    }
+
+    [Fact]
+    public async Task Search_MaxPerFile_StopsAtTheFirstMatch()
+    {
+        FileSearchDto first = await Get(_engine, ApiContractsJson.Default.FileSearchDto,
+            $"/api/v1/servers/{Server}/files/search?path=logs/{BigLog}&pattern=tick&maxPerFile=1");
+
+        Assert.Equal(1, Assert.Single(first.Hits).Line);
+    }
+
+    [Fact]
+    public async Task Lines_Tail_IsTheLastLinesWithTheirNumbers_AndTheFilesLength()
+    {
+        FileLinesDto last = await Get(_engine, ApiContractsJson.Default.FileLinesDto,
+            $"/api/v1/servers/{Server}/files/lines?path=logs/{BigLog}&count=2&tail=true");
+
+        Assert.Equal([BigLogLines - 1, BigLogLines], last.Lines.Select(l => l.Number).ToArray());
+        Assert.Equal(BigLogLines, last.TotalLines);
+    }
+
+    [Fact]
+    public async Task Lines_AWindowFromALine_IsThoseLines()
+    {
+        FileLinesDto window = await Get(_engine, ApiContractsJson.Default.FileLinesDto,
+            $"/api/v1/servers/{Server}/files/lines?path=logs/{BigLog}&from=30000&count=1");
+
+        FileLineDto line = Assert.Single(window.Lines);
+        Assert.Equal((30_000, "LOG  : General > *** SERVER STARTED ***"), (line.Number, line.Text));
+    }
+
+    [Fact]
+    public async Task Lines_ABinaryFile_409_AndAReader_403()
+    {
+        HttpResponseMessage binary = await Client(_engine, Persona.Runner)
+            .GetAsync($"/api/v1/servers/{Server}/files/lines?path=blob.bin");
+        Assert.Equal(HttpStatusCode.Conflict, binary.StatusCode);
+
+        HttpResponseMessage reader = await Client(_engine, Persona.Reader)
+            .GetAsync($"/api/v1/servers/{Server}/files/lines?path=logs/{BigLog}");
+        Assert.Equal(HttpStatusCode.Forbidden, reader.StatusCode);
+    }
+
+    private static async Task<T> Get<T>(AuthTestFactory factory, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type, string url)
+    {
+        HttpResponseMessage r = await Client(factory, Persona.Runner).GetAsync(url);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        return JsonSerializer.Deserialize(await r.Content.ReadAsStringAsync(), type)!;
+    }
+
     // ===== helpers ================================================================================
 
     private static HttpClient Client(AuthTestFactory factory, Persona? persona)
@@ -202,6 +279,11 @@ public sealed class FileBrowserApiTests
     private static Task<HttpResponseMessage> Put(AuthTestFactory f, Persona? persona, string path, string json) =>
         Client(f, persona).PutAsync($"/api/v1/servers/{Server}/files/content?path={Uri.EscapeDataString(path)}",
             new StringContent(json, Encoding.UTF8, "application/json"));
+
+    /// <summary>The log the factory seeds under <c>logs/</c>, and its length in lines.</summary>
+    private const string BigLog = "game.2026-12-02T18:57:28.log";
+
+    private const int BigLogLines = 60_000;
 
     /// <summary><see cref="AuthTestFactory"/> with a fake <see cref="IInstanceService"/> whose
     /// <c>WorkingDir</c> points at a real per-factory temp jail (created + seeded here) — so the file
@@ -217,6 +299,22 @@ public sealed class FileBrowserApiTests
             File.WriteAllText(Path.Combine(Jail, "server.cfg"), "name=krystal\nport=27015\n");
             File.WriteAllText(Path.Combine(Jail, "edit.cfg"), "original\n");
             File.WriteAllBytes(Path.Combine(Jail, "blob.bin"), [0x00, 0x01, 0x02, 0xFF]);
+
+            // A server's log past the editor's cap: 60,000 lines (about 3.5 MB), ready at line 30,000 and one
+            // exception at 40,001 between two lines of its own.
+            Directory.CreateDirectory(Path.Combine(Jail, "logs"));
+            using var log = new StreamWriter(Path.Combine(Jail, "logs", BigLog));
+            for (int line = 1; line <= BigLogLines; line++)
+            {
+                log.WriteLine(line switch
+                {
+                    30_000 => "LOG  : General > *** SERVER STARTED ***",
+                    40_000 => "LOG  : General > the line before",
+                    40_001 => "ERROR: General > Exception thrown while parsing XML file",
+                    40_002 => "LOG  : General > the line after",
+                    _ => $"LOG  : General > tick {line} and a line long enough to make the file bigger than the cap",
+                });
+            }
         }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
